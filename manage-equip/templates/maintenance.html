@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Maintenance Management – Resource Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Oxanium:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #0b1e3d;
+      --navy2:   #112958;
+      --teal:    #00b4a6;
+      --teal2:   #00d4c4;
+      --sky:     #38bdf8;
+      --accent:  #f59e0b;
+      --red:     #ef4444;
+      --green:   #22c55e;
+      --surface: #f0f4fa;
+      --card:    #ffffff;
+      --text:    #0b1e3d;
+      --muted:   #5b7099;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surface);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── SIDEBAR ─────────────────────────────── */
+    .sidebar {
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      width: 72px;
+      background: var(--navy);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0;
+      gap: 8px;
+      z-index: 100;
+      border-right: 1px solid rgba(255,255,255,0.05);
+    }
+    .sidebar-logo {
+      width: 42px; height: 42px;
+      background: var(--teal);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(0,180,166,0.4);
+    }
+    .sidebar-logo svg { width: 24px; height: 24px; fill: white; }
+
+    .sidebar-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.35);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      text-decoration: none;
+    }
+    .sidebar-icon:hover, .sidebar-icon.active {
+      background: rgba(0,180,166,0.15);
+      color: var(--teal);
+    }
+    .sidebar-icon.active::before {
+      content: '';
+      position: absolute; left: 0;
+      width: 3px; height: 24px;
+      background: var(--teal);
+      border-radius: 0 3px 3px 0;
+    }
+    .sidebar-icon svg { width: 20px; height: 20px; }
+    .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--sky));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: white; cursor: pointer;
+    }
+
+    /* ─── MAIN ──────────────────────────────── */
+    .main { margin-left: 72px; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ─── TOPBAR ──────────────────────────────── */
+    .topbar {
+      background: var(--navy);
+      padding: 0 40px; height: 68px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 90;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .breadcrumb { font-size: 12px; color: rgba(255,255,255,0.4); letter-spacing: 0.05em; }
+    .breadcrumb a { color: rgba(255,255,255,0.4); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--teal); }
+    .breadcrumb span { color: var(--teal); font-weight: 500; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: white; letter-spacing: -0.02em; }
+
+    .topbar-right { display: flex; align-items: center; gap: 20px; }
+    .status-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.25);
+      padding: 5px 12px; border-radius: 20px; font-size: 12px; color: var(--green); font-weight: 500;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 6px var(--green); animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+    .notif-btn {
+      position: relative; width: 36px; height: 36px; border-radius: 8px;
+      background: rgba(255,255,255,0.07); border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: rgba(255,255,255,0.5); transition: all 0.2s;
+    }
+    .notif-btn:hover { background: rgba(255,255,255,0.12); color: white; }
+    .notif-badge {
+      position: absolute; top: 6px; right: 6px;
+      width: 8px; height: 8px; background: var(--accent);
+      border-radius: 50%; border: 1.5px solid var(--navy);
+    }
+
+    /* ─── CONTENT ─────────────────────────────── */
+    .content { padding: 36px 40px; flex: 1; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── KPI STRIP ───────────────────────────── */
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 32px;
+    }
+    .kpi-card {
+      background: var(--card); border-radius: 14px; padding: 20px 22px;
+      border: 1px solid rgba(0,0,0,0.05);
+      box-shadow: 0 2px 12px rgba(11,30,61,0.06);
+      display: flex; align-items: center; gap: 16px;
+      animation: fadeUp 0.5s ease both;
+    }
+    .kpi-card:nth-child(1){animation-delay:.05s}
+    .kpi-card:nth-child(2){animation-delay:.1s}
+    .kpi-card:nth-child(3){animation-delay:.15s}
+    .kpi-card:nth-child(4){animation-delay:.2s}
+    .kpi-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .kpi-icon svg { width: 22px; height: 22px; }
+    .kpi-icon.red    { background: rgba(239,68,68,0.1);  color: var(--red); }
+    .kpi-icon.amber  { background: rgba(245,158,11,0.1); color: var(--accent); }
+    .kpi-icon.green  { background: rgba(34,197,94,0.1);  color: var(--green); }
+    .kpi-icon.sky    { background: rgba(56,189,248,0.1); color: var(--sky); }
+    .kpi-val { font-family: 'Oxanium', sans-serif; font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .kpi-change { font-size: 11px; font-weight: 500; padding: 2px 7px; border-radius: 10px; margin-top: 5px; display: inline-block; }
+    .kpi-change.warn { background: rgba(245,158,11,0.1); color: var(--accent); }
+    .kpi-change.down { background: rgba(239,68,68,0.1);  color: var(--red); }
+    .kpi-change.up   { background: rgba(34,197,94,0.1);  color: var(--green); }
+
+    /* ─── SECTION HEADER ─────────────────────── */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .section-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+    .section-sub   { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ─── FILTER BAR ──────────────────────────── */
+    .filter-bar {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--card); border-radius: 14px; padding: 16px 20px;
+      border: 1px solid rgba(0,0,0,0.05);
+      box-shadow: 0 2px 12px rgba(11,30,61,0.05);
+      margin-bottom: 20px;
+      animation: fadeUp 0.5s ease 0.22s both;
+    }
+    .filter-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-right: 4px; }
+    .filter-btn {
+      padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.1);
+      background: transparent; color: var(--text); cursor: pointer;
+      font-size: 12px; font-weight: 500; transition: all 0.2s;
+    }
+    .filter-btn:hover { background: rgba(0,180,166,0.08); border-color: var(--teal); }
+    .filter-btn.active { background: var(--teal); color: white; border-color: var(--teal); }
+    .search-input {
+      flex: 1; min-width: 240px; padding: 8px 14px;
+      border: 1px solid rgba(0,0,0,0.1); border-radius: 8px;
+      font-size: 13px; font-family: 'DM Sans', sans-serif;
+    }
+    .search-input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,180,166,0.1); }
+    .btn-refresh {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.1);
+      background: var(--card); color: var(--text); cursor: pointer;
+      font-size: 12px; font-weight: 500; transition: all 0.2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-refresh:hover { background: rgba(0,180,166,0.08); border-color: var(--teal); }
+
+    /* ─── TABLE ───────────────────────────────── */
+    .table-wrapper {
+      background: var(--card); border-radius: 14px;
+      border: 1px solid rgba(0,0,0,0.05); overflow: hidden;
+      box-shadow: 0 2px 12px rgba(11,30,61,0.05);
+      animation: fadeUp 0.5s ease 0.25s both;
+    }
+    .table-wrapper table {
+      width: 100%; border-collapse: collapse;
+      font-size: 13px;
+    }
+    .table-wrapper thead {
+      background: rgba(11,30,61,0.03); border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+    .table-wrapper th {
+      padding: 14px 18px; text-align: left; font-weight: 600; color: var(--muted);
+      letter-spacing: 0.05em; text-transform: uppercase; font-size: 11px;
+    }
+    .table-wrapper td {
+      padding: 14px 18px; border-bottom: 1px solid rgba(0,0,0,0.04);
+    }
+    .table-wrapper tbody tr:hover { background: rgba(0,180,166,0.02); }
+    .table-wrapper tbody tr:last-child td { border-bottom: none; }
+
+    .equip-id {
+      display: inline-block; padding: 4px 8px; border-radius: 6px;
+      background: rgba(0,180,166,0.1); color: var(--teal); font-weight: 600; font-size: 11px;
+    }
+    /* Brand label */
+    .brand-label {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #00d4c4;
+      text-shadow: 0 0 8px rgba(0, 212, 196, 0.6);
+      margin-bottom: 2px;
+      line-height: 1;
+    }
+
+    .equip-name { font-weight: 600; color: var(--text); }
+
+    .cat-tag {
+      display: inline-block; padding: 4px 10px; border-radius: 6px;
+      font-size: 11px; font-weight: 600;
+    }
+    /* ── Primary system categories ── */
+    .cat-tag.cat-diagnostic   { background: rgba(56,189,248,0.12);  color: #0284c7;      border: 1px solid rgba(56,189,248,0.3) }
+    .cat-tag.cat-life-support { background: rgba(239,68,68,0.12);   color: #dc2626;      border: 1px solid rgba(239,68,68,0.3) }
+    .cat-tag.cat-imaging      { background: rgba(245,158,11,0.12);  color: #b45309;      border: 1px solid rgba(245,158,11,0.3) }
+    .cat-tag.cat-monitoring   { background: rgba(0,180,166,0.12);   color: var(--teal);  border: 1px solid rgba(0,180,166,0.3) }
+    .cat-tag.cat-surgical,
+    .cat-tag.cat-surgery      { background: rgba(99,102,241,0.12);  color: #6366f1;      border: 1px solid rgba(99,102,241,0.3) }
+    .cat-tag.cat-cardiology   { background: rgba(239,68,68,0.12);   color: #dc2626;      border: 1px solid rgba(239,68,68,0.3) }
+    .cat-tag.cat-respiratory  { background: rgba(34,197,94,0.12);   color: #16a34a;      border: 1px solid rgba(34,197,94,0.3) }
+    .cat-tag.cat-laboratory   { background: rgba(168,85,247,0.12);  color: #9333ea;      border: 1px solid rgba(168,85,247,0.3) }
+    /* ── Additional real-world categories ── */
+    .cat-tag.cat-radiology    { background: rgba(245,158,11,0.12);  color: #b45309;      border: 1px solid rgba(245,158,11,0.3) }
+    .cat-tag.cat-icu          { background: rgba(239,68,68,0.15);   color: #b91c1c;      border: 1px solid rgba(239,68,68,0.35) }
+    .cat-tag.cat-emergency    { background: rgba(239,68,68,0.18);   color: #991b1b;      border: 2px solid rgba(239,68,68,0.4) }
+    .cat-tag.cat-nephrology   { background: rgba(14,165,233,0.12);  color: #0369a1;      border: 1px solid rgba(14,165,233,0.3) }
+    .cat-tag.cat-orthopedics  { background: rgba(120,113,108,0.12); color: #57534e;      border: 1px solid rgba(120,113,108,0.3) }
+    .cat-tag.cat-neurology    { background: rgba(139,92,246,0.12);  color: #7c3aed;      border: 1px solid rgba(139,92,246,0.3) }
+    .cat-tag.cat-oncology     { background: rgba(251,146,60,0.12);  color: #c2410c;      border: 1px solid rgba(251,146,60,0.3) }
+    .cat-tag.cat-pediatrics   { background: rgba(251,207,232,0.4);  color: #be185d;      border: 1px solid rgba(244,114,182,0.35) }
+    .cat-tag.cat-other        { background: rgba(91,112,153,0.1);   color: var(--muted); border: 1px solid rgba(91,112,153,0.2) }
+    /* ── Emojis ── */
+    .cat-tag.cat-diagnostic::before   { content: "🩺 "; }
+    .cat-tag.cat-surgical::before,
+    .cat-tag.cat-surgery::before      { content: "✂️ "; }
+    .cat-tag.cat-cardiology::before   { content: "🫀 "; }
+    .cat-tag.cat-life-support::before { content: "💓 "; }
+    .cat-tag.cat-monitoring::before   { content: "📊 "; }
+    .cat-tag.cat-imaging::before      { content: "🩻 "; }
+    .cat-tag.cat-respiratory::before  { content: "🫁 "; }
+    .cat-tag.cat-laboratory::before   { content: "🔬 "; }
+    .cat-tag.cat-radiology::before    { content: "☢️ "; }
+    .cat-tag.cat-icu::before          { content: "🚨 "; }
+    .cat-tag.cat-emergency::before    { content: "🆘 "; }
+    .cat-tag.cat-nephrology::before   { content: "🫘 "; }
+    .cat-tag.cat-orthopedics::before  { content: "🦴 "; }
+    .cat-tag.cat-neurology::before    { content: "🧠 "; }
+    .cat-tag.cat-oncology::before     { content: "🎗️ "; }
+    .cat-tag.cat-pediatrics::before   { content: "👶 "; }
+    .cat-tag.cat-other::before        { content: "📦 "; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .status-badge .dot {
+      width: 6px; height: 6px; border-radius: 50%; display: inline-block;
+    }
+    .status-badge.available {
+      background: rgba(34,197,94,0.1); color: #16a34a; border: 1px solid rgba(34,197,94,0.25);
+    }
+    .status-badge.available .dot  { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .status-badge.maintenance {
+      background: rgba(239,68,68,0.1); color: #dc2626; border: 1px solid rgba(239,68,68,0.25);
+    }
+    .status-badge.maintenance .dot { background: var(--red); box-shadow: 0 0 5px var(--red); }
+    .status-badge.overdue {
+      background: rgba(245,158,11,0.1); color: #b45309; border: 1px solid rgba(245,158,11,0.25);
+    }
+    .status-badge.overdue .dot { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+    .status-badge.in-use {
+      background: rgba(56,189,248,0.1); color: #0284c7; border: 1px solid rgba(56,189,248,0.25);
+    }
+    .status-badge.in-use .dot { background: var(--sky); box-shadow: 0 0 5px var(--sky); }
+
+    .date-display { color: var(--muted); font-size: 12px; }
+    .date-input {
+      padding: 6px 10px; border: 1px solid rgba(0,0,0,0.1); border-radius: 6px;
+      font-size: 12px; font-family: 'DM Sans', sans-serif; color: var(--text);
+    }
+    .date-input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,180,166,0.1); }
+
+    .action-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; border-radius: 6px; border: none;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+    }
+    .btn-schedule {
+      background: rgba(0,180,166,0.1); color: var(--teal);
+    }
+    .btn-schedule:hover { background: rgba(0,180,166,0.15); }
+    .btn-complete {
+      background: rgba(34,197,94,0.1); color: var(--green);
+    }
+    .btn-complete:hover { background: rgba(34,197,94,0.15); }
+    .btn-check {
+      background: rgba(56,189,248,0.1); color: var(--sky);
+    }
+    .btn-check:hover { background: rgba(56,189,248,0.15); }
+    .action-btn svg { width: 14px; height: 14px; }
+
+    .empty-row td {
+      text-align: center; color: var(--muted); padding: 24px !important;
+    }
+
+    /* ─── USAGE BAR ────────────────────────────── */
+    .usage-bar {
+      width: 100%; height: 6px; border-radius: 3px;
+      background: rgba(0,0,0,0.08); overflow: hidden; margin-top: 4px;
+    }
+    .usage-fill {
+      height: 100%; border-radius: 3px; transition: width 0.3s;
+    }
+    .usage-fill.normal { background: var(--green); }
+    .usage-fill.warning { background: var(--accent); }
+    .usage-fill.critical { background: var(--red); }
+    .usage-text {
+      font-size: 11px; color: var(--muted); margin-top: 2px;
+    }
+
+    /* ─── FOOTER ───────────────────────────────── */
+    .footer {
+      margin-top: auto; padding: 24px 40px;
+      text-align: center; font-size: 11px; color: var(--muted);
+      border-top: 1px solid rgba(0,0,0,0.05);
+    }
+
+    /* ─── TOAST ────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 24px; left: 24px; z-index: 1000;
+      background: var(--card); border-radius: 12px; padding: 16px 20px;
+      border: 1px solid rgba(0,0,0,0.08); box-shadow: 0 10px 32px rgba(0,0,0,0.12);
+      display: flex; align-items: center; gap: 12px;
+      opacity: 0; transform: translateY(16px); pointer-events: none;
+      transition: all 0.3s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .toast.success { color: var(--green); }
+    .toast.warning { color: var(--accent); }
+    .toast.error { color: var(--red); }
+    .toast svg { width: 18px; height: 18px; }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+  </div>
+  <a href="#" class="sidebar-icon active">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="1"/></svg>
+  </a>
+  <div class="sidebar-bottom">
+    <div class="avatar">A</div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="breadcrumb"><a href="#">Dashboard</a> › <span>Maintenance</span></div>
+      <div class="page-title">Maintenance Management</div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>All Systems Operational</span>
+      </div>
+      <button class="notif-btn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <!-- SECTION -->
+    <div>
+      <div class="section-header">
+        <div>
+          <div class="section-title">Equipment Maintenance Status</div>
+          <div class="section-sub">Track equipment usage and schedule maintenance</div>
+        </div>
+      </div>
+
+      <!-- KPI STRIP -->
+      <div class="kpi-strip" id="kpiStrip"></div>
+
+      <!-- FILTER BAR -->
+      <div class="filter-bar">
+        <div class="filter-label">Filter:</div>
+        <button class="filter-btn active" onclick="filterTable('all', this)">All Equipment</button>
+        <button class="filter-btn" onclick="filterTable('Available', this)">Available</button>
+        <button class="filter-btn" onclick="filterTable('Under Maintenance', this)">Under Maintenance</button>
+        <button class="filter-btn" onclick="filterTable('Needs Maintenance', this)">Needs Maintenance</button>
+        <input type="text" class="search-input" id="searchInput" placeholder="Search by name, ward, category..." onkeyup="applySearch()">
+        <button class="btn-refresh" onclick="loadMaintenanceData()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          Refresh
+        </button>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Equipment ID</th>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Ward</th>
+              <th>Usage / Limit</th>
+              <th>Status</th>
+              <th>Maintenance Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="maintenanceTable">
+            <tr class="empty-row"><td colspan="8">Loading data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      &copy; 2025 <span>MedAdmin System</span> · Hospital Resource Management · All rights reserved
+    </footer>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" id="toastIcon"><path d="M20 6L9 17l-5-5"/></svg>
+  <span id="toastMsg">Done</span>
+</div>
+
+<script>
+  const catClass = {
+    "Diagnostic":   "cat-diagnostic",
+    "Life Support": "cat-life-support",
+    "Imaging":      "cat-imaging",
+    "Monitoring":   "cat-monitoring",
+    "Surgical":     "cat-surgical",
+    "Surgery":      "cat-surgery",
+    "Cardiology":   "cat-cardiology",
+    "Respiratory":  "cat-respiratory",
+    "Laboratory":   "cat-laboratory",
+    "Radiology":    "cat-radiology",
+    "ICU":          "cat-icu",
+    "Emergency":    "cat-emergency",
+    "Nephrology":   "cat-nephrology",
+    "Orthopedics":  "cat-orthopedics",
+    "Neurology":    "cat-neurology",
+    "Oncology":     "cat-oncology",
+    "Pediatrics":   "cat-pediatrics"
+  };
+
+  let allEquipment = [];
+  let activeFilter = 'all';
+
+  /* ── LOAD DATA FROM BACKEND ──────────────────── */
+  async function loadMaintenanceData() {
+    try {
+      const response = await fetch('/api/maintenance/status');
+      const data = await response.json();
+      
+      if (data.success) {
+        // Flatten the equipment list
+        allEquipment = [
+          ...data.equipment.available,
+          ...data.equipment.under_maintenance,
+          ...data.equipment.needs_maintenance
+        ];
+        
+        renderKPIs(data);
+        loadTable('all');
+        showToast('Data refreshed', 'success');
+      }
+    } catch (error) {
+      console.error('Error loading data:', error);
+      showToast('Failed to load data', 'error');
+    }
+  }
+
+  /* ── KPI ──────────────────────────────────────── */
+  function renderKPIs(data) {
+    const html = `
+      <div class="kpi-card">
+        <div class="kpi-icon sky">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+        </div>
+        <div>
+          <div class="kpi-val">${data.total_equipment}</div>
+          <div class="kpi-label">Total Equipment</div>
+          <div class="kpi-change warn">All Assets</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon green">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+        </div>
+        <div>
+          <div class="kpi-val">${data.available}</div>
+          <div class="kpi-label">Available</div>
+          <div class="kpi-change up">Operational</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon amber">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4m0 4v.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div>
+          <div class="kpi-val">${data.needs_maintenance}</div>
+          <div class="kpi-label">Needs Maintenance</div>
+          <div class="kpi-change warn">Usage Exceeded</div>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon red">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg>
+        </div>
+        <div>
+          <div class="kpi-val">${data.under_maintenance}</div>
+          <div class="kpi-label">Under Maintenance</div>
+          <div class="kpi-change down">In Servicing</div>
+        </div>
+      </div>
+    `;
+    document.getElementById('kpiStrip').innerHTML = html;
+  }
+
+  /* ── STATUS BADGE ─────────────────────────────── */
+  function statusBadge(equipment) {
+    if (equipment.usage_hours >= equipment.usage_limit)
+      return `<span class="status-badge overdue"><span class="dot"></span>Needs Maintenance</span>`;
+    if (equipment.status === "Under Maintenance")
+      return `<span class="status-badge maintenance"><span class="dot"></span>Under Maintenance</span>`;
+    if (equipment.status === "Available")
+      return `<span class="status-badge available"><span class="dot"></span>Available</span>`;
+    return `<span class="status-badge available"><span class="dot"></span>${equipment.status}</span>`;
+  }
+
+  /* ── USAGE BAR ────────────────────────────────– */
+  function usageBar(equipment) {
+    const percent = Math.min((equipment.usage_hours / equipment.usage_limit) * 100, 100);
+    let barClass = 'normal';
+    if (percent >= 90) barClass = 'critical';
+    else if (percent >= 70) barClass = 'warning';
+    
+    return `
+      <div>
+        <div class="usage-bar"><div class="usage-fill ${barClass}" style="width: ${percent}%"></div></div>
+        <div class="usage-text">${equipment.usage_hours}h / ${equipment.usage_limit}h (${Math.round(percent)}%)</div>
+      </div>
+    `;
+  }
+
+  /* ── TABLE ────────────────────────────────────── */
+  function loadTable(filter = activeFilter) {
+    activeFilter = filter;
+    const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+    const tbody = document.getElementById('maintenanceTable');
+
+    let rows = allEquipment.filter(eq => {
+      let matchFilter = true;
+      if (filter === 'all') {
+        matchFilter = true;
+      } else if (filter === 'Available') {
+        matchFilter = eq.status === 'Available' && eq.usage_hours < eq.usage_limit;
+      } else if (filter === 'Under Maintenance') {
+        matchFilter = eq.status === 'Under Maintenance';
+      } else if (filter === 'Needs Maintenance') {
+        matchFilter = eq.usage_hours >= eq.usage_limit && eq.status !== 'Under Maintenance';
+      }
+
+      const matchSearch = !search ||
+        eq.name.toLowerCase().includes(search) ||
+        (eq.ward && eq.ward.toLowerCase().includes(search)) ||
+        (eq.category && eq.category.toLowerCase().includes(search));
+      
+      return matchFilter && matchSearch;
+    });
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="8">No equipment found matching your filters.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(eq => `
+      <tr>
+        <td><span class="equip-id">#${String(eq.id).padStart(3,'0')}</span></td>
+        <td>${eq.brand ? `<div class="brand-label">${eq.brand}</div>` : ''}<div class="equip-name">${eq.name}</div></td>
+        <td><span class="cat-tag ${catClass[eq.category] || 'cat-other'}">${eq.category}</span></td>
+        <td>${eq.ward || 'N/A'}</td>
+        <td>${usageBar(eq)}</td>
+        <td>${statusBadge(eq)}</td>
+        <td>
+          ${eq.status === "Under Maintenance" || eq.usage_hours >= eq.usage_limit
+            ? `<span class="date-display">${eq.maintenance_date || 'Pending'}</span>`
+            : `<input class="date-input" type="date" id="date-${eq.id}" min="${new Date().toISOString().split('T')[0]}">`
+          }
+        </td>
+        <td>
+          ${eq.status === "Available" && eq.usage_hours < eq.usage_limit
+            ? `<button class="action-btn btn-schedule" onclick="scheduleMaintenance(${eq.id})">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                Schedule
+               </button>`
+            : `<button class="action-btn btn-complete" onclick="completeMaintenance(${eq.id})">
+                <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+                Complete
+               </button>`
+          }
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  /* ── ACTIONS ───────────────────────────────────– */
+  async function scheduleMaintenance(id) {
+    const eq = allEquipment.find(e => e.id === id);
+    const dateEl = document.getElementById(`date-${id}`);
+    
+    if (!dateEl || !dateEl.value) {
+      showToast('Please select a maintenance date first', 'warning');
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append('maintenance_date', dateEl.value);
+      
+      const response = await fetch(`/api/equipment/${id}/schedule-maintenance`, {
+        method: 'POST',
+        body: formData
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        showToast(`${eq.name} scheduled for ${dateEl.value}`, 'success');
+        loadMaintenanceData();
+      } else {
+        showToast(`Error: ${data.error}`, 'error');
+      }
+    } catch (error) {
+      console.error('Error scheduling maintenance:', error);
+      showToast('Failed to schedule maintenance', 'error');
+    }
+  }
+
+  async function completeMaintenance(id) {
+    try {
+      const response = await fetch(`/api/equipment/${id}/complete-maintenance`, {
+        method: 'POST'
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        const eq = allEquipment.find(e => e.id === id);
+        showToast(`${eq.name} maintenance completed. Usage reset to 0 hours.`, 'success');
+        loadMaintenanceData();
+      } else {
+        showToast(`Error: ${data.error}`, 'error');
+      }
+    } catch (error) {
+      console.error('Error completing maintenance:', error);
+      showToast('Failed to complete maintenance', 'error');
+    }
+  }
+
+  /* ── FILTER & SEARCH ───────────────────────────– */
+  function filterTable(val, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadTable(val);
+  }
+
+  function applySearch() {
+    loadTable(activeFilter);
+  }
+
+  /* ── TOAST ─────────────────────────────────────– */
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    const icon = document.getElementById('toastIcon');
+    document.getElementById('toastMsg').textContent = msg;
+    t.className = `toast ${type}`;
+    
+    if (type === 'warning' || type === 'error') {
+      icon.innerHTML = `<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/>`;
+    } else {
+      icon.innerHTML = `<path d="M20 6L9 17l-5-5"/>`;
+    }
+    
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  /* ── INIT ──────────────────────────────────────– */
+  loadMaintenanceData();
+</script>
+</body>
+</html>

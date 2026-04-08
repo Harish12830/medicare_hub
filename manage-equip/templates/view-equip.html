@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Equipment – Resource Management</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Oxanium:wght@600;700;800&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --navy: #0b1e3d;
+      --navy2: #112958;
+      --teal: #00b4a6;
+      --teal2: #00d4c4;
+      --sky: #38bdf8;
+      --accent: #f59e0b;
+      --red: #ef4444;
+      --green: #22c55e;
+      --surface: #f0f4fa;
+      --card: #ffffff;
+      --text: #0b1e3d;
+      --muted: #5b7099;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surface);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── SIDEBAR ─────────────────────────────── */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 72px;
+      background: var(--navy);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0;
+      gap: 8px;
+      z-index: 100;
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .sidebar-logo {
+      width: 42px;
+      height: 42px;
+      background: var(--teal);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(0, 180, 166, 0.4);
+    }
+
+    .sidebar-logo svg {
+      width: 24px;
+      height: 24px;
+      fill: white;
+    }
+
+    .sidebar-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      text-decoration: none;
+    }
+
+    .sidebar-icon:hover,
+    .sidebar-icon.active {
+      background: rgba(0, 180, 166, 0.15);
+      color: var(--teal);
+    }
+
+    .sidebar-icon.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      width: 3px;
+      height: 24px;
+      background: var(--teal);
+      border-radius: 0 3px 3px 0;
+    }
+
+    .sidebar-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--sky));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* ─── MAIN ──────────────────────────────── */
+    .main {
+      margin-left: 72px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── TOPBAR ──────────────────────────────── */
+    .topbar {
+      background: var(--navy);
+      padding: 0 40px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .breadcrumb {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.05em;
+    }
+
+    .breadcrumb a {
+      color: rgba(255, 255, 255, 0.4);
+      text-decoration: none;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--teal);
+    }
+
+    .breadcrumb span {
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: white;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1 }
+      50% { opacity: 0.4 }
+    }
+
+    /* ─── CONTENT ─────────────────────────────── */
+    .content {
+      padding: 36px 40px;
+      flex: 1;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── PAGE LAYOUT ─────────────────────────── */
+    .page-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ─── FORM CARD ───────────────────────────── */
+    .form-card {
+      background: var(--card);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 4px 20px rgba(11, 30, 61, 0.07);
+      animation: fadeUp 0.45s ease 0.1s both;
+    }
+
+    .form-card-header {
+      background: var(--navy);
+      padding: 22px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .form-card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .form-card-icon svg { width: 22px; height: 22px; }
+
+    .form-card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .form-card-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+      margin-top: 2px;
+    }
+
+    .equip-id-tag {
+      margin-left: auto;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(0, 180, 166, 0.15);
+      color: var(--teal2);
+      font-weight: 700;
+      font-size: 12px;
+      font-family: 'Oxanium', sans-serif;
+      border: 1px solid rgba(0, 180, 166, 0.3);
+    }
+
+    .form-body { padding: 28px; }
+
+    /* ─── FORM GRID ───────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    label .req { color: var(--red); font-size: 14px; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(0, 0, 0, 0.1);
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: all 0.2s;
+      appearance: none;
+    }
+    input[type="number"] { font-family: 'Oxanium', sans-serif; font-size: 15px; font-weight: 600; }
+
+    input:focus, select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(0, 180, 166, 0.1);
+      background: white;
+    }
+
+    .select-wrap { position: relative; }
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 13px; top: 50%;
+      transform: translateY(-50%);
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid var(--muted);
+      pointer-events: none;
+    }
+
+    .input-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .form-divider {
+      grid-column: 1 / -1;
+      display: flex; align-items: center; gap: 12px; margin: 10px 0;
+    }
+    .form-divider span {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+    }
+    .form-divider::before, .form-divider::after {
+      content: ''; flex: 1; height: 1px; background: rgba(0, 0, 0, 0.08);
+    }
+
+    /* ─── ACTIONS ─────────────────────────────── */
+    .submit-row {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 12px;
+      margin-top: 15px;
+      justify-content: flex-start;
+    }
+    .btn-update {
+      min-width: 180px;
+      padding: 13px 28px;
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-update:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.3);
+    }
+    .btn-update:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-back {
+      padding: 13px 24px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid rgba(0, 0, 0, 0.1);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      display: flex; align-items: center; gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn-back:hover { border-color: var(--navy); color: var(--navy); background: rgba(11,30,61,0.02); }
+
+    /* ─── SIDE PANEL ──────────────────────────── */
+    .side-panel { display: flex; flex-direction: column; gap: 20px; }
+    .info-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 4px 16px rgba(11, 30, 61, 0.06);
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .info-card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px; font-weight: 700; color: var(--text);
+      margin-bottom: 15px; display: flex; align-items: center; gap: 8px;
+    }
+    .info-card-title svg { width: 15px; height: 15px; color: var(--teal); }
+
+    .snapshot-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 0; border-bottom: 1px solid rgba(0,0,0,0.05);
+    }
+    .snapshot-row:last-child { border-bottom: none; }
+    .snap-key { font-family: 'Oxanium', sans-serif; font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .snap-val { font-size: 13px; font-weight: 600; color: var(--text); }
+
+    .change-summary {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 15px;
+      border: 1px solid rgba(0,0,0,0.08);
+      min-height: 80px;
+    }
+    .change-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .change-chip {
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: 'Oxanium', sans-serif;
+      font-weight: 600;
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Category badges Helper */
+    .cat-tag {
+      padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700;
+    }
+    .cat-tag.cat-diagnostic { background: rgba(56,189,248,0.12); color: #0284c7; }
+    .cat-tag.cat-monitoring { background: rgba(34,197,94,0.12); color: #16a34a; }
+  </style>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2zm1 13h-2v-4H7v-2h4V5h2v4h4v2h-4v4z" /></svg>
+    </div>
+    <a class="sidebar-icon" href="/dashboard" title="Dashboard">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
+      </svg>
+    </a>
+    <a class="sidebar-icon active" href="/update-delete-page" title="Equipment">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18" />
+      </svg>
+    </a>
+    <a class="sidebar-icon" href="/maintenance-page" title="Maintenance">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path d="M14.7 6.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-1-1a1 1 0 010-1.4l8-8a1 1 0 011.4 0l1 1zM21 21l-5.2-5.2M17 9l-2-2" /><circle cx="18" cy="6" r="3" />
+      </svg>
+    </a>
+    <div class="sidebar-bottom">
+      <div class="avatar">AD</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div>
+        <div class="breadcrumb">
+          <a href="/dashboard">Home</a> / <a href="/update-delete-page">Admin</a> /
+          <span>Edit Equipment</span>
+        </div>
+        <div class="page-title">Manage Asset Details</div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill"><div class="status-dot"></div>Systems Operational</div>
+        <div class="avatar" style="width:36px;height:36px;font-size:13px;">AD</div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content">
+      <div class="page-layout">
+
+        <!-- MAIN FORM -->
+        <div class="form-card">
+          <div class="form-card-header">
+            <div class="form-card-icon">
+              <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+            </div>
+            <div>
+              <div class="form-card-title">Update Equipment Record</div>
+              <div class="form-card-sub">Modify asset parameters and location tracking</div>
+            </div>
+            <div class="equip-id-tag">ID: {{"%03d" % equipment.id}}</div>
+          </div>
+
+          <div class="form-body">
+            <form id="editForm" action="/update/{{ equipment.id }}" method="post">
+              <div class="form-grid">
+
+                <div class="form-group full">
+                  <label>Equipment Name <span class="req">*</span></label>
+                  <input type="text" name="name" id="f_name" value="{{ equipment.name }}" required
+                         data-original="{{ equipment.name }}" oninput="trackChange(this)" />
+                </div>
+
+                <div class="form-group">
+                  <label>Category <span class="req">*</span></label>
+                  <div class="select-wrap">
+                    <select name="category" id="f_category" data-original="{{ equipment.category }}" onchange="trackChange(this)" required>
+                      <option value="Cardiology" {% if equipment.category == "Cardiology" %}selected{% endif %}>Cardiology</option>
+                      <option value="Diagnostic" {% if equipment.category == "Diagnostic" %}selected{% endif %}>Diagnostic</option>
+                      <option value="Surgical" {% if equipment.category == "Surgical" %}selected{% endif %}>Surgical / Surgery</option>
+                      <option value="Respiratory" {% if equipment.category == "Respiratory" %}selected{% endif %}>Respiratory</option>
+                      <option value="Life Support" {% if equipment.category == "Life Support" %}selected{% endif %}>Life Support</option>
+                      <option value="Monitoring" {% if equipment.category == "Monitoring" %}selected{% endif %}>Monitoring</option>
+                      <option value="Imaging" {% if equipment.category == "Imaging" %}selected{% endif %}>Imaging</option>
+                      <option value="Laboratory" {% if equipment.category == "Laboratory" %}selected{% endif %}>Laboratory</option>
+                      <option value="Radiology" {% if equipment.category == "Radiology" %}selected{% endif %}>Radiology</option>
+                      <option value="ICU" {% if equipment.category == "ICU" %}selected{% endif %}>ICU</option>
+                      <option value="Emergency" {% if equipment.category == "Emergency" %}selected{% endif %}>Emergency</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Status <span class="req">*</span></label>
+                  <div class="select-wrap">
+                    <select name="status" id="f_status" data-original="{{ equipment.realtime_status }}" onchange="trackChange(this)" required>
+                      <option value="Available" {% if equipment.realtime_status == "Available" %}selected{% endif %}>Available</option>
+                      <option value="In Use" {% if equipment.realtime_status == "In Use" %}selected{% endif %}>In Use</option>
+                      <option value="Under Maintenance" {% if equipment.realtime_status == "Under Maintenance" %}selected{% endif %}>Under Maintenance</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Brand</label>
+                  <input type="text" name="brand" id="f_brand" value="{{ equipment.brand or '' }}"
+                         data-original="{{ equipment.brand or '' }}" oninput="trackChange(this)" placeholder="e.g. Philips, GE…" />
+                </div>
+
+                <div class="form-group">
+                  <label>Portable? <span class="req">*</span></label>
+                  <div class="select-wrap">
+                    <select name="is_portable" id="f_is_portable" data-original="{{ 'true' if equipment.is_portable else 'false' }}" onchange="trackChange(this)">
+                      <option value="true" {% if equipment.is_portable %}selected{% endif %}>Yes (Portable)</option>
+                      <option value="false" {% if not equipment.is_portable %}selected{% endif %}>No (Fixed)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Usage Limit (Hours) <span class="req">*</span></label>
+                  <input type="number" name="usage_hours" id="f_usage_hours" value="{{ equipment.usage_hours }}"
+                         data-original="{{ equipment.usage_hours }}" oninput="trackChange(this)" min="0" required />
+                  <span class="input-hint">Maximum hours before maintenance alert</span>
+                </div>
+
+                <div class="form-divider"><span>Location Tracking</span></div>
+
+                <div class="form-group">
+                  <label>Floor</label>
+                  <input type="number" name="floor" id="f_floor" value="{{ location.floor if location else '' }}"
+                         data-original="{{ location.floor if location else '' }}" oninput="trackChange(this)" min="0" />
+                </div>
+
+                <div class="form-group">
+                  <label>Room No.</label>
+                  <input type="text" name="room_no" id="f_room_no" value="{{ location.room_no if location else '' }}"
+                         data-original="{{ location.room_no if location else '' }}" oninput="trackChange(this)" />
+                </div>
+
+                <div class="form-group full">
+                  <label>Ward / Department</label>
+                  <input type="text" name="ward" id="f_ward" value="{{ location.ward if location else '' }}"
+                         data-original="{{ location.ward if location else '' }}" oninput="trackChange(this)" />
+                </div>
+
+                <div class="submit-row">
+                  <button type="submit" class="btn-update" id="updateBtn">
+                    <div class="spinner" id="spinner"></div>
+                    <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" id="updateIcon">
+                      <path d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span id="updateLabel">Save Changes</span>
+                  </button>
+                  <a href="/update-delete-page" class="btn-back">
+                    <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path d="M11 17l-5-5m0 0l5-5m-5 5h12" />
+                    </svg>
+                    Back
+                  </a>
+                </div>
+
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- SIDEBAR INFO -->
+        <div class="side-panel">
+          <div class="info-card">
+            <div class="info-card-title">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              Change Tracking
+            </div>
+            <div class="change-summary" id="summaryBox">
+              <div class="change-summary-title">Modified Fields</div>
+              <div class="change-list" id="changeList">
+                <span class="no-changes">No modifications detected yet.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="info-card-title">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+              Asset Snapshot
+            </div>
+            <div class="snapshot-row"><span class="snap-key">Status</span><span class="snap-val">{{ equipment.status }}</span></div>
+            <div class="snapshot-row"><span class="snap-key">Usage</span><span class="snap-val">{{ equipment.current_usage_hours }}h Logged</span></div>
+            <div class="snapshot-row"><span class="snap-key">Portable</span><span class="snap-val">{{ "Yes" if equipment.is_portable else "No" }}</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>&copy; 2025 <span>MedAdmin System</span> · Hospital Resource Management · All rights reserved</footer>
+  </div>
+
+  <script>
+    const changedFields = new Set();
+    const fieldLabels = {
+      f_name: 'Name', f_category: 'Category', f_brand: 'Brand', 
+      f_is_portable: 'Portability', f_status: 'Status',
+      f_usage_hours: 'Usage Limit', f_floor: 'Floor',
+      f_room_no: 'Room No.', f_ward: 'Ward',
+    };
+
+    function trackChange(el) {
+      const isDirty = el.value.toString() !== el.getAttribute('data-original').toString();
+      isDirty ? changedFields.add(el.id) : changedFields.delete(el.id);
+      el.classList.toggle('changed', isDirty);
+      
+      const list = document.getElementById('changeList');
+      if (!changedFields.size) {
+        list.innerHTML = '<span class="no-changes">No modifications detected yet.</span>';
+      } else {
+        list.innerHTML = [...changedFields].map(id => `<div class="change-chip">${fieldLabels[id] || id}</div>`).join('');
+      }
+    }
+
+    document.getElementById('editForm').addEventListener('submit', function (e) {
+      if (!changedFields.size) {
+        e.preventDefault();
+        Swal.fire({ icon: 'info', title: 'No Changes', text: 'You haven\'t modified any fields.', confirmButtonColor: '#0b1e3d' });
+        return;
+      }
+      
+      e.preventDefault();
+      const form = this;
+      Swal.fire({
+        title: 'Confirm Update',
+        text: "Apply these changes to the asset record?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#22c55e',
+        cancelButtonColor: '#6b7280',
+        confirmButtonText: 'Yes, Save'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          document.getElementById('spinner').style.display = 'block';
+          document.getElementById('updateIcon').style.display = 'none';
+          document.getElementById('updateLabel').textContent = 'Saving…';
+          document.getElementById('updateBtn').disabled = true;
+          form.submit();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

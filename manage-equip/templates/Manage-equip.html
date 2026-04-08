@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Equipment – Resource Management</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Oxanium:wght@600;700;800&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --navy: #0b1e3d;
+      --navy2: #112958;
+      --teal: #00b4a6;
+      --teal2: #00d4c4;
+      --sky: #38bdf8;
+      --accent: #f59e0b;
+      --red: #ef4444;
+      --green: #22c55e;
+      --surface: #f0f4fa;
+      --card: #ffffff;
+      --text: #0b1e3d;
+      --muted: #5b7099;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surface);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── SIDEBAR ─────────────────────────────── */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 72px;
+      background: var(--navy);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0;
+      gap: 8px;
+      z-index: 100;
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .sidebar-logo {
+      width: 42px;
+      height: 42px;
+      background: var(--teal);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+      box-shadow: 0 0 20px rgba(0, 180, 166, 0.4);
+    }
+
+    .sidebar-logo svg {
+      width: 24px;
+      height: 24px;
+      fill: white;
+    }
+
+    .sidebar-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      text-decoration: none;
+    }
+
+    .sidebar-icon:hover,
+    .sidebar-icon.active {
+      background: rgba(0, 180, 166, 0.15);
+      color: var(--teal);
+    }
+
+    .sidebar-icon.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      width: 3px;
+      height: 24px;
+      background: var(--teal);
+      border-radius: 0 3px 3px 0;
+    }
+
+    .sidebar-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--teal), var(--sky));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      cursor: pointer;
+    }
+
+    /* ─── MAIN ──────────────────────────────── */
+    .main {
+      margin-left: 72px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── TOPBAR ──────────────────────────────── */
+    .topbar {
+      background: var(--navy);
+      padding: 0 40px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .breadcrumb {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.4);
+      letter-spacing: 0.05em;
+    }
+
+    .breadcrumb a {
+      color: rgba(255, 255, 255, 0.4);
+      text-decoration: none;
+    }
+
+    .breadcrumb a:hover {
+      color: var(--teal);
+    }
+
+    .breadcrumb span {
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    .page-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: white;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.4
+      }
+    }
+
+    .notif-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.5);
+      transition: all 0.2s;
+    }
+
+    .notif-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: white;
+    }
+
+    .notif-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: 1.5px solid var(--navy);
+    }
+
+    /* ─── CONTENT ─────────────────────────────── */
+    .content {
+      padding: 36px 40px;
+      flex: 1;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ─── PAGE LAYOUT ─────────────────────────── */
+    .page-layout {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ─── FORM CARD ───────────────────────────── */
+    .form-card {
+      background: var(--card);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 4px 20px rgba(11, 30, 61, 0.07);
+      animation: fadeUp 0.45s ease 0.1s both;
+    }
+
+    .form-card-header {
+      background: var(--navy);
+      padding: 22px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .form-card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(0, 180, 166, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--teal);
+      flex-shrink: 0;
+    }
+
+    .form-card-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .form-card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .form-card-sub {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.45);
+      margin-top: 2px;
+    }
+
+    .form-body {
+      padding: 28px;
+    }
+
+    /* ─── FORM GRID ───────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    label .req {
+      color: var(--red);
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(0, 0, 0, 0.1);
+      font-size: 14px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+    }
+
+    input[type="number"] {
+      font-family: 'Oxanium', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(0, 180, 166, 0.1);
+      background: white;
+    }
+
+    input::placeholder {
+      color: #b0bdd0;
+    }
+
+    .select-wrap {
+      position: relative;
+    }
+
+    .select-wrap select {
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    .select-wrap::after {
+      content: '';
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 5px solid var(--muted);
+      pointer-events: none;
+    }
+
+    .input-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Status select color feedback */
+    select[name="status"] option[value="Available"] {
+      color: var(--green);
+    }
+
+    select[name="status"] option[value="In Use"] {
+      color: var(--sky);
+    }
+
+    select[name="status"] option[value="Under Maintenance"] {
+      color: var(--accent);
+    }
+
+    /* ─── DIVIDER ─────────────────────────────── */
+    .form-divider {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0;
+    }
+
+    .form-divider span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .form-divider::before,
+    .form-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    /* ─── SUBMIT BTN ──────────────────────────── */
+    .submit-row {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-submit {
+      flex: 1;
+      padding: 13px 20px;
+      background: var(--navy);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-submit:hover {
+      background: var(--navy2);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(11, 30, 61, 0.25);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0);
+    }
+
+    .btn-submit svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .btn-reset {
+      padding: 13px 20px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid rgba(0, 0, 0, 0.1);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-reset:hover {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(239, 68, 68, 0.05);
+    }
+
+    /* ─── SIDE PANEL ──────────────────────────── */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .info-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 22px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 4px 16px rgba(11, 30, 61, 0.06);
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .info-card:nth-child(1) {
+      animation-delay: 0.2s;
+    }
+
+    .info-card:nth-child(2) {
+      animation-delay: 0.3s;
+    }
+
+    .info-card:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    .info-card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-card-title svg {
+      width: 15px;
+      height: 15px;
+      color: var(--teal);
+    }
+
+    .tip-item {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: flex-start;
+    }
+
+    .tip-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .tip-bullet {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      background: rgba(0, 180, 166, 0.1);
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Oxanium', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .tip-text {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Category badges */
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .cat-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .cat-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .cat-badge.diagnostic   { background: rgba(56,189,248,0.12);  color: #0284c7;  border: 1px solid rgba(56,189,248,0.3) }
+    .cat-badge.surgical,
+    .cat-badge.surgery      { background: rgba(99,102,241,0.12);  color: #4f46e5;  border: 1px solid rgba(99,102,241,0.3) }
+    .cat-badge.cardiology   { background: rgba(239,68,68,0.12);   color: #dc2626;  border: 1px solid rgba(239,68,68,0.3) }
+    .cat-badge.life-support { background: rgba(239,68,68,0.12);   color: #dc2626;  border: 1px solid rgba(239,68,68,0.3) }
+    .cat-badge.monitoring   { background: rgba(34,197,94,0.12);   color: #16a34a;  border: 1px solid rgba(34,197,94,0.3) }
+    .cat-badge.imaging      { background: rgba(245,158,11,0.12);  color: #b45309;  border: 1px solid rgba(245,158,11,0.3) }
+    .cat-badge.respiratory  { background: rgba(0,180,166,0.12);   color: var(--teal); border: 1px solid rgba(0,180,166,0.3) }
+    .cat-badge.laboratory   { background: rgba(168,85,247,0.12);  color: #9333ea; border: 1px solid rgba(168,85,247,0.3) }
+    .cat-badge.radiology    { background: rgba(245,158,11,0.12);  color: #b45309; border: 1px solid rgba(245,158,11,0.3) }
+    .cat-badge.icu          { background: rgba(239,68,68,0.15);   color: #b91c1c; border: 1px solid rgba(239,68,68,0.35) }
+    .cat-badge.emergency    { background: rgba(239,68,68,0.18);   color: #991b1b; border: 2px solid rgba(239,68,68,0.4) }
+    .cat-badge.nephrology   { background: rgba(14,165,233,0.12);  color: #0369a1; border: 1px solid rgba(14,165,233,0.3) }
+    .cat-badge.orthopedics  { background: rgba(120,113,108,0.12); color: #57534e; border: 1px solid rgba(120,113,108,0.3) }
+    .cat-badge.default      { background: rgba(91,112,153,0.1);   color: var(--muted); border: 1px solid rgba(91,112,153,0.2) }
+
+    /* Category icons */
+    .cat-badge.diagnostic::before   { content: "🩺 "; }
+    .cat-badge.surgical::before,
+    .cat-badge.surgery::before      { content: "✂️ "; }
+    .cat-badge.cardiology::before   { content: "🫀 "; }
+    .cat-badge.life-support::before { content: "💓 "; }
+    .cat-badge.monitoring::before   { content: "📊 "; }
+    .cat-badge.imaging::before      { content: "🩻 "; }
+    .cat-badge.respiratory::before  { content: "🫁 "; }
+    .cat-badge.laboratory::before   { content: "🔬 "; }
+    .cat-badge.radiology::before    { content: "☢️ "; }
+    .cat-badge.icu::before          { content: "🚨 "; }
+    .cat-badge.emergency::before    { content: "🆘 "; }
+    .cat-badge.nephrology::before   { content: "🫘 "; }
+    .cat-badge.orthopedics::before  { content: "🦴 "; }
+    .cat-badge.default::before      { content: "📦 "; }
+
+    /* Status guide */
+    .status-guide {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sg-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sg-dot.available {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .sg-dot.inuse {
+      background: var(--sky);
+      box-shadow: 0 0 6px var(--sky);
+    }
+
+    .sg-dot.maintenance {
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      animation: pulse 1.5s infinite;
+    }
+
+    .sg-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .sg-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    /* ─── FOOTER ──────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 18px 40px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      background: var(--card);
+    }
+
+    footer span {
+      color: var(--teal);
+      font-weight: 500;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 180, 166, 0.3);
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══ SIDEBAR ═══════════════════════════════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 2a10 10 0 100 20A10 10 0 0012 2zm1 13h-2v-4H7v-2h4V5h2v4h4v2h-4v4z" />
+      </svg>
+    </div>
+    <a class="sidebar-icon" href="/dashboard" title="Dashboard">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+      </svg>
+    </a>
+    <a class="sidebar-icon active" href="#" title="Equipment">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18" />
+      </svg>
+    </a>
+    <a class="sidebar-icon" href="#" title="Bookings">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </svg>
+    </a>
+    <a class="sidebar-icon" href="/maintenance-page" title="Maintenance">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path
+          d="M14.7 6.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-1-1a1 1 0 010-1.4l8-8a1 1 0 011.4 0l1 1zM21 21l-5.2-5.2M17 9l-2-2" />
+        <circle cx="18" cy="6" r="3" />
+      </svg>
+    </a>
+    <a class="sidebar-icon" href="#" title="Reports">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path d="M9 17v-2m3 2v-4m3 4v-6M5 20h14a2 2 0 002-2V7l-5-4H5a2 2 0 00-2 2v13a2 2 0 002 2z" />
+      </svg>
+    </a>
+    <div class="sidebar-bottom">
+      <a class="sidebar-icon" href="#" title="Settings">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+        </svg>
+      </a>
+      <div class="avatar">AD</div>
+    </div>
+  </aside>
+
+  <!-- ═══ MAIN ════════════════════════════════════════════ -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div>
+        <div class="breadcrumb">
+          <a href="/dashboard">Home</a> / Admin /
+          <span>Add Equipment</span>
+        </div>
+        <div class="page-title">Register New Equipment</div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill">
+          <div class="status-dot"></div>
+          Systems Operational
+        </div>
+        <button class="notif-btn">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18" height="18">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
+          </svg>
+          <div class="notif-badge"></div>
+        </button>
+        <div class="avatar" style="width:36px;height:36px;font-size:13px;">AD</div>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <div class="content">
+      <div class="page-layout">
+
+        <!-- ── FORM ────────────────────────────── -->
+        <div class="form-card">
+          <div class="form-card-header">
+            <div class="form-card-icon">
+              <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </div>
+            <div>
+              <div class="form-card-title">Add New Equipment</div>
+              <div class="form-card-sub">Fill in all required fields to register the equipment</div>
+            </div>
+          </div>
+
+          <div class="form-body">
+            <form id="equipmentForm" action="/add-equipment" method="post">
+              <div class="form-grid">
+
+                <!-- Equipment Name -->
+                <div class="form-group full">
+                  <label>Equipment Name <span class="req">*</span></label>
+                  <input type="text" name="name" placeholder="e.g. Ventilator, MRI Scanner…" required />
+                </div>
+
+                <!-- Category -->
+                <div class="form-group">
+                  <label>Category <span class="req">*</span></label>
+                  <div class="select-wrap">
+                    <select name="category" required>
+                      <option value="">Select Category</option>
+                      <option value="Cardiology">Cardiology</option>
+                      <option value="Diagnostic">Diagnostic</option>
+                      <option value="Surgical">Surgical / Surgery</option>
+                      <option value="Respiratory">Respiratory</option>
+                      <option value="Life Support">Life Support</option>
+                      <option value="Monitoring">Monitoring</option>
+                      <option value="Imaging">Imaging</option>
+                      <option value="Laboratory">Laboratory</option>
+                      <option value="Radiology">Radiology</option>
+                      <option value="ICU">ICU</option>
+                      <option value="Emergency">Emergency</option>
+                      <option value="Nephrology">Nephrology</option>
+                      <option value="Orthopedics">Orthopedics</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Status -->
+                <div class="form-group">
+                  <label>Status <span class="req">*</span></label>
+                  <div class="select-wrap">
+                    <select name="status" required>
+                      <option value="Available">Available</option>
+                      <option value="In Use">In Use</option>
+                      <option value="Under Maintenance">Under Maintenance</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Brand -->
+                <div class="form-group">
+                  <label>Brand</label>
+                  <input type="text" name="brand" placeholder="e.g. Philips, GE, Siemens…" />
+                </div>
+
+                <!-- Portability -->
+                <div class="form-group">
+                  <label>Portable? <span class="req">*</span></label>
+                  <div class="select-wrap">
+                    <select name="is_portable" required>
+                      <option value="true">Yes (Portable)</option>
+                      <option value="false">No (Fixed/Stationary)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Purchase Date -->
+                <div class="form-group">
+                  <label>Purchase Date</label>
+                  <input type="date" name="purchase_date" />
+                </div>
+
+                <!-- Usage Hours -->
+                <div class="form-group">
+                  <label>Usage Hours</label>
+                  <input type="number" name="usage_hours" min="0" value="0" placeholder="0" />
+                  <span class="input-hint">Total operational hours logged</span>
+                </div>
+
+                <div class="form-divider">
+                  <span>Location Details</span>
+                </div>
+
+                <!-- Floor -->
+                <div class="form-group">
+                  <label>Floor</label>
+                  <input type="number" name="floor" min="0" placeholder="e.g. 2" />
+                </div>
+
+                <!-- Room No -->
+                <div class="form-group">
+                  <label>Room No.</label>
+                  <input type="text" name="room_no" placeholder="e.g. 204-B" />
+                </div>
+
+                <!-- Ward -->
+                <div class="form-group full">
+                  <label>Ward / Department</label>
+                  <input type="text" name="ward" placeholder="e.g. ICU, Cardiology, Radiology…" />
+                </div>
+
+                <!-- Submit -->
+                <div class="submit-row">
+                  <button type="submit" class="btn-submit">
+                    <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Add Equipment
+                  </button>
+                  <button type="button" class="btn-reset" onclick="document.getElementById('equipmentForm').reset()">
+                    Reset
+                  </button>
+                </div>
+
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- ── SIDE PANEL ──────────────────────── -->
+        <div class="side-panel">
+          <!-- Categories -->
+          <div class="info-card">
+            <div class="info-card-title">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              Category Guide
+            </div>
+            <div class="cat-list">
+              <div class="cat-row">
+                <span class="cat-name">Cardiology</span>
+                <span class="cat-badge cardiology">Cardiology</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Diagnostic</span>
+                <span class="cat-badge diagnostic">Diagnostic</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Surgery</span>
+                <span class="cat-badge surgery">Surgical</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Respiratory</span>
+                <span class="cat-badge respiratory">Respiratory</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Life Support</span>
+                <span class="cat-badge life-support">Life Support</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Monitoring</span>
+                <span class="cat-badge monitoring">Monitoring</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Imaging</span>
+                <span class="cat-badge imaging">Imaging</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Radiology</span>
+                <span class="cat-badge radiology">Radiology</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">ICU</span>
+                <span class="cat-badge icu">ICU</span>
+              </div>
+              <div class="cat-row">
+                <span class="cat-name">Emergency</span>
+                <span class="cat-badge emergency">Emergency</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Guide -->
+          <div class="info-card">
+            <div class="info-card-title">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 8v4l3 3" />
+              </svg>
+              Status Guide
+            </div>
+            <div class="status-guide">
+              <div class="sg-row">
+                <div class="sg-dot available"></div>
+                <span class="sg-label">Available</span>
+                <span class="sg-desc">Ready to book</span>
+              </div>
+              <div class="sg-row">
+                <div class="sg-dot inuse"></div>
+                <span class="sg-label">In Use</span>
+                <span class="sg-desc">Currently active</span>
+              </div>
+              <div class="sg-row">
+                <div class="sg-dot maintenance"></div>
+                <span class="sg-label">Under Maintenance</span>
+                <span class="sg-desc">Unavailable</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      &copy; 2025 <span>MedAdmin System</span> · Hospital Resource Management · All rights reserved
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById("equipmentForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const formData = new FormData(this);
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/add-equipment", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          const err = await response.text();
+          throw new Error(err);
+        }
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Equipment Added!',
+          text: 'The new equipment has been registered successfully.',
+          confirmButtonColor: '#0b1e3d',
+          confirmButtonText: 'Done',
+          borderRadius: '14px',
+          customClass: { popup: 'swal-custom' }
+        });
+        this.reset();
+
+      } catch (error) {
+        console.error(error);
+        Swal.fire({
+          icon: 'error',
+          title: 'Registration Failed',
+          text: 'Could not add equipment. Please check the backend or console.',
+          confirmButtonColor: '#ef4444'
+        });
+      }
+    });
+  </script>
+</body>
+
+</html>

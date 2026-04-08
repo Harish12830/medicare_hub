@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request Booking – Medical Equipment Management</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=Oxanium:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:    #0b1e3d;
+      --navy2:   #112958;
+      --teal:    #00b4a6;
+      --teal2:   #00d4c4;
+      --sky:     #38bdf8;
+      --accent:  #f59e0b;
+      --red:     #ef4444;
+      --green:   #22c55e;
+      --surface: #f0f4fa;
+      --card:    #ffffff;
+      --text:    #0b1e3d;
+      --muted:   #5b7099;
+    }
+
+    body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 72px; background: var(--navy); display: flex; flex-direction: column; align-items: center; padding: 24px 0; gap: 8px; z-index: 100; border-right: 1px solid rgba(255,255,255,0.05); }
+    .sidebar-logo { width: 42px; height: 42px; background: var(--teal); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; box-shadow: 0 0 20px rgba(0,180,166,0.4); }
+    .sidebar-logo svg { width: 24px; height: 24px; fill: white; }
+    .sidebar-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.35); cursor: pointer; transition: all 0.2s; position: relative; }
+    .sidebar-icon:hover, .sidebar-icon.active { background: rgba(0,180,166,0.15); color: var(--teal); }
+    .sidebar-icon.active::before { content: ''; position: absolute; left: 0; width: 3px; height: 24px; background: var(--teal); border-radius: 0 3px 3px 0; }
+    .sidebar-icon svg { width: 20px; height: 20px; }
+    .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--teal), var(--sky)); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: white; cursor: pointer; }
+
+    /* ─── MAIN ─── */
+    .main { margin-left: 72px; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ─── TOPBAR ─── */
+    .topbar { background: var(--navy); padding: 0 40px; height: 68px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 90; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .breadcrumb { font-size: 12px; color: rgba(255,255,255,0.4); letter-spacing: 0.05em; }
+    .breadcrumb span { color: var(--teal); font-weight: 500; }
+    .page-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: white; letter-spacing: -0.02em; }
+    .topbar-right { display: flex; align-items: center; gap: 20px; }
+    .status-pill { display: flex; align-items: center; gap: 6px; background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.25); padding: 5px 12px; border-radius: 20px; font-size: 12px; color: var(--green); font-weight: 500; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .notif-btn { position: relative; width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,0.07); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.5); transition: all 0.2s; }
+    .notif-btn:hover { background: rgba(255,255,255,0.12); color: white; }
+    .notif-badge { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; background: var(--accent); border-radius: 50%; border: 1.5px solid var(--navy); }
+
+    /* ─── CONTENT ─── */
+    .content { flex: 1; display: flex; flex-direction: column; }
+
+    /* ─── BOOKING MODULE CONTENT ─── */
+    .booking-module-body { display: flex; flex: 1; min-height: 0; }
+
+    /* Mode tabs inside module */
+    .module-mode-tabs { background: var(--navy); padding: 0 40px; border-bottom: 1px solid rgba(255,255,255,0.06); display: flex; flex-shrink: 0; }
+    .mode-tab { padding: 14px 22px; border: none; background: transparent; color: rgba(255,255,255,0.5); cursor: pointer; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; transition: all 0.2s; border-bottom: 3px solid transparent; }
+    .mode-tab:hover { color: rgba(255,255,255,0.8); }
+    .mode-tab.active { color: white; border-bottom-color: var(--teal); }
+
+    /* Filter sidebar */
+    .filter-sidebar { width: 300px; flex-shrink: 0; background: var(--card); border-right: 1px solid rgba(0,0,0,0.06); padding: 28px 22px; overflow-y: auto; }
+    .filter-sidebar-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 22px; }
+    .filter-section { margin-bottom: 24px; }
+    .filter-label { font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 10px; letter-spacing: 0.06em; text-transform: uppercase; display: flex; align-items: center; gap: 6px; }
+    .filter-label span { color: var(--teal); }
+    .form-input, .form-select { width: 100%; padding: 10px 13px; border: 1.5px solid rgba(0,180,166,0.15); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); background: #fafbfd; transition: all 0.2s; margin-bottom: 10px; }
+    .form-input:last-child, .form-select:last-child { margin-bottom: 0; }
+    .form-input:focus, .form-select:focus { outline: none; border-color: var(--teal); background: white; box-shadow: 0 0 0 3px rgba(0,180,166,0.1); }
+    .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .time-row .form-input { margin-bottom: 0; }
+    .duration-info { font-size: 12px; color: var(--muted); margin-top: 8px; padding: 8px; background: rgba(0,180,166,0.05); border-radius: 8px; border-left: 3px solid var(--teal); }
+
+    /* Equipment grid */
+    .module-content { flex: 1; padding: 28px 32px; overflow-y: auto; }
+    .search-bar { background: white; border: 1px solid rgba(0,0,0,0.06); border-radius: 12px; padding: 16px 20px; margin-bottom: 28px; display: grid; grid-template-columns: 2fr 1fr auto; gap: 14px; align-items: center; box-shadow: 0 2px 8px rgba(11,30,61,0.04); }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; }
+    .search-input { width: 100%; padding: 11px 12px 11px 38px; border: 1.5px solid rgba(0,180,166,0.2); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); background: #fafbfd; }
+    .search-input:focus { outline: none; border-color: var(--teal); background: white; box-shadow: 0 0 0 3px rgba(0,180,166,0.1); }
+    .cat-select { width: 100%; padding: 11px 12px 11px 38px; border: 1.5px solid rgba(0,180,166,0.2); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); background: #fafbfd; appearance: none; cursor: pointer; }
+    .cat-wrap { position: relative; }
+    .cat-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; }
+    .filter-stats { background: linear-gradient(135deg, rgba(0,180,166,0.06), rgba(56,189,248,0.06)); border: 1px solid rgba(0,180,166,0.2); border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+    .filter-stats span { color: var(--teal); font-weight: 700; }
+
+    .equipment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; margin-bottom: 100px; }
+    .equipment-card { background: var(--card); border: 2px solid rgba(0,0,0,0.08); border-radius: 16px; overflow: hidden; cursor: pointer; transition: all 0.3s; display: flex; flex-direction: column; position: relative; box-shadow: 0 2px 8px rgba(11,30,61,0.06); }
+    .equipment-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(11,30,61,0.12); }
+    .equipment-card.selected { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,180,166,0.12), 0 8px 24px rgba(11,30,61,0.12); }
+    .equipment-card.unavailable { opacity: 0.5; cursor: not-allowed; filter: grayscale(40%); }
+    .eq-card-checkbox { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; cursor: pointer; appearance: none; border: 2px solid rgba(0,180,166,0.3); border-radius: 7px; background: white; transition: all 0.2s; z-index: 10; display: none; }
+    .eq-card-checkbox:checked { background: var(--teal); border-color: var(--teal); }
+    .eq-card-checkbox:checked::after { content: '✓'; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: white; font-weight: 700; font-size: 13px; }
+    .multi-mode .eq-card-checkbox { display: block; }
+    .eq-header { background: var(--navy); color: white; padding: 18px; position: relative; overflow: hidden; }
+    .eq-brand { font-size: 9.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #00d4c4; text-shadow: 0 0 8px rgba(0,212,196,0.6); margin-bottom: 3px; }
+    .eq-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .eq-meta { display: flex; align-items: center; gap: 10px; font-size: 11px; color: rgba(255,255,255,0.65); flex-wrap: wrap; }
+    .cat-badge { display: inline-block; background: rgba(255,255,255,0.18); padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; text-transform: capitalize; }
+    .eq-status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 7px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 7px; }
+    .eq-status-badge.avail { background: rgba(34,197,94,0.2); color: var(--green); }
+    .eq-status-badge.booked { background: rgba(245,158,11,0.2); color: var(--accent); }
+    .eq-status-indicator { width: 5px; height: 5px; border-radius: 50%; }
+    .eq-status-badge.avail .eq-status-indicator { background: var(--green); box-shadow: 0 0 4px var(--green); }
+    .eq-status-badge.booked .eq-status-indicator { background: var(--accent); box-shadow: 0 0 4px var(--accent); }
+    .eq-body { padding: 18px; flex: 1; display: flex; flex-direction: column; }
+    .eq-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .eq-detail-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .eq-detail-value { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 2px; }
+    .eq-avail-box { padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; flex: 1; }
+    .eq-avail-box.avail { background: rgba(34,197,94,0.07); border: 1px solid rgba(34,197,94,0.18); }
+    .eq-avail-box.booked { background: rgba(245,158,11,0.07); border: 1px solid rgba(245,158,11,0.18); }
+    .eq-avail-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+    .eq-avail-box.avail .eq-avail-label { color: var(--green); }
+    .eq-avail-box.booked .eq-avail-label { color: var(--accent); }
+    .eq-avail-value { font-size: 13px; font-weight: 700; font-family: 'Oxanium', sans-serif; }
+    .eq-avail-box.avail .eq-avail-value { color: var(--green); }
+    .eq-avail-box.booked .eq-avail-value { color: var(--accent); }
+    .btn { padding: 10px 16px; border: none; border-radius: 10px; font-weight: 600; font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: 'Syne', sans-serif; letter-spacing: 0.03em; text-transform: uppercase; }
+    .btn-primary { background: var(--teal); color: white; box-shadow: 0 4px 12px rgba(0,180,166,0.3); }
+    .btn-primary:hover { background: var(--teal2); box-shadow: 0 6px 20px rgba(0,180,166,0.4); transform: translateY(-2px); }
+    .btn-primary:disabled { background: var(--muted); cursor: not-allowed; box-shadow: none; transform: none; opacity: 0.5; }
+    .btn-secondary { background: transparent; color: var(--text); border: 1.5px solid rgba(0,0,0,0.1); }
+    .btn-secondary:hover { background: var(--surface); border-color: var(--text); }
+    .btn-full { width: 100%; }
+
+    /* Action bar */
+    .action-bar { position: fixed; bottom: 0; left: 72px; right: 0; background: white; border-top: 1px solid rgba(0,0,0,0.06); padding: 18px 40px; display: flex; align-items: center; justify-content: space-between; z-index: 300; box-shadow: 0 -4px 16px rgba(0,0,0,0.06); transition: transform 0.3s; }
+    .action-bar.hidden { display: none; }
+    .action-count { font-size: 13px; color: var(--text); }
+    .action-count strong { color: var(--teal); font-size: 15px; }
+    .action-buttons { display: flex; gap: 12px; }
+    .action-buttons .btn { padding: 10px 24px; }
+
+    /* Empty state */
+    .empty-state { grid-column: 1 / -1; text-align: center; padding: 60px 40px; color: var(--muted); }
+    .empty-state-icon { font-size: 48px; margin-bottom: 14px; opacity: 0.5; }
+
+    /* ─── MODAL ─── */
+    .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 400; align-items: center; justify-content: center; }
+    .modal.active { display: flex; }
+    .modal-content { background: white; border-radius: 18px; max-width: 600px; width: 92%; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.3); animation: slideUp 0.35s ease; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+    .modal-header { background: var(--navy); color: white; padding: 26px 28px 20px; display: flex; justify-content: space-between; align-items: flex-start; position: sticky; top: 0; z-index: 10; }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: white; margin-bottom: 6px; }
+    .modal-subtitle { font-size: 12px; color: rgba(255,255,255,0.65); }
+    .modal-close { width: 30px; height: 30px; background: rgba(255,255,255,0.15); border: none; border-radius: 7px; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.2s; }
+    .modal-close:hover { background: rgba(255,255,255,0.25); }
+    .modal-body { padding: 26px; }
+    .form-label { display: block; font-weight: 600; font-size: 12px; color: var(--text); margin-bottom: 8px; letter-spacing: 0.03em; }
+    .form-label .req { color: var(--red); }
+    .modal-section { margin-bottom: 22px; }
+    .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .modal-val { padding: 10px 13px; background: #f0f4fa; border-radius: 10px; font-weight: 600; font-size: 13px; color: var(--text); }
+    .equipment-badges { display: flex; flex-wrap: wrap; gap: 8px; background: rgba(0,180,166,0.05); border: 1px solid rgba(0,180,166,0.2); border-radius: 10px; padding: 14px; }
+    .eq-badge { background: var(--teal); color: white; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .location-input-group { margin-bottom: 16px; }
+    .location-input-label { font-size: 11px; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; display: block; }
+    .loc-input { width: 100%; padding: 10px 13px; border: 1.5px solid rgba(0,180,166,0.15); border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--text); background: white; transition: all 0.2s; }
+    .loc-input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,180,166,0.1); }
+    .loc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .modal-actions { display: flex; gap: 12px; padding-top: 22px; border-top: 1px solid rgba(0,0,0,0.06); }
+    .modal-actions .btn { flex: 1; padding: 12px; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,180,166,0.3); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2zm1 13h-2v-4H7v-2h4V5h2v4h4v2h-4v4z"/></svg>
+  </div>
+  <div class="sidebar-icon" title="Dashboard" onclick="location.href='/doctor-dashboard'">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+  </div>
+  <div class="sidebar-icon" title="Equipment">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+  </div>
+  <div class="sidebar-icon active" title="Doctor Panel" onclick="location.href='/doctor-dashboard'">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+  </div>
+  <div class="sidebar-icon" title="Maintenance">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-1-1a1 1 0 010-1.4l8-8a1 1 0 011.4 0l1 1zM21 21l-5.2-5.2M17 9l-2-2"/><circle cx="18" cy="6" r="3"/></svg>
+  </div>
+  <div class="sidebar-icon" title="Reports">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 17v-2m3 2v-4m3 4v-6M5 20h14a2 2 0 002-2V7l-5-4H5a2 2 0 00-2 2v13a2 2 0 002 2z"/></svg>
+  </div>
+  <div class="sidebar-bottom">
+    <div class="avatar" title="{{ username or 'User' }}">
+      {% if username %}
+        {{ username[:2].upper() }}
+      {% else %}
+        DR
+      {% endif %}
+    </div>
+    <a href="/logout" class="sidebar-icon" title="Logout" style="margin-top: 10px; color: var(--red);">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 16l4-4-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+    </a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="breadcrumb">Home / Doctor Panel / <span>Request Booking</span></div>
+        <div class="page-title">Request Equipment Booking</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill"><div class="status-dot"></div>Systems Operational</div>
+      <button class="notif-btn">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18" height="18"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <div class="notif-badge"></div>
+      </button>
+      <div class="avatar" style="width:36px;height:36px;font-size:13px;" title="{{ username or 'User' }}">
+        {% if username %}
+          {{ username[:2].upper() }}
+        {% else %}
+          DR
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- MODE TABS -->
+  <div class="module-mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('single', this)">Single Resource Booking</button>
+    <button class="mode-tab" onclick="switchMode('multi', this)">Multi-Resource Booking</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="booking-module-body">
+      <!-- FILTER SIDEBAR -->
+      <aside class="filter-sidebar">
+        <div class="filter-sidebar-title">Schedule</div>
+
+        <div class="filter-section">
+          <div class="filter-label"><span>📅</span> Date</div>
+          <input type="date" class="form-input" id="modDate">
+        </div>
+        <div class="filter-section">
+          <div class="filter-label"><span>⏱</span> Time Slot</div>
+          <div class="time-row">
+            <input type="time" class="form-input" id="modStart" value="09:00">
+            <input type="time" class="form-input" id="modEnd" value="10:00">
+          </div>
+          <div class="duration-info"><strong>Duration:</strong> <span id="modDuration">1h 0m</span></div>
+        </div>
+        <div class="filter-section">
+          <div class="filter-label"><span>👨‍⚕️</span> Doctor / Staff</div>
+          <input type="text" class="form-input" id="modStaff" value="{{ username or '' }}" placeholder="e.g. Dr. Patel">
+        </div>
+        <div class="filter-section">
+          <div class="filter-label"><span>🎯</span> Purpose</div>
+          <select class="form-select" id="modPurpose">
+            <option value="">Select Purpose</option>
+            <option value="diagnosis">Diagnosis</option>
+            <option value="treatment">Treatment</option>
+            <option value="monitoring">Monitoring</option>
+            <option value="surgery">Surgery</option>
+            <option value="training">Training</option>
+            <option value="maintenance">Maintenance</option>
+          </select>
+        </div>
+        <div class="filter-section">
+          <div class="filter-label"><span>⚡</span> Priority</div>
+          <select class="form-select" id="modPriority">
+            <option value="">Select Priority</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary btn-full" style="margin-top:12px;" onclick="loadEquipment()">Show Available Equipment</button>
+        <button class="btn btn-secondary btn-full" style="margin-top:12px;" onclick="location.href='/doctor-dashboard'">Cancel</button>
+      </aside>
+
+      <!-- EQUIPMENT CONTENT -->
+      <div class="module-content">
+        <div class="search-bar">
+          <div class="search-wrap">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="text" class="search-input" id="modSearch" placeholder="Search by name, ward, location..." oninput="filterEquipmentGrid()">
+          </div>
+          <div class="cat-wrap">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M11 18h2"/></svg>
+            <select class="cat-select" id="modCategory" onchange="filterEquipmentGrid()">
+              <option value="">All Categories</option>
+              <option value="cardiology">Cardiology</option>
+              <option value="diagnostic">Diagnostic</option>
+              <option value="surgical">Surgical</option>
+              <option value="surgery">Surgery</option>
+              <option value="respiratory">Respiratory</option>
+              <option value="life support">Life Support</option>
+              <option value="monitoring">Monitoring</option>
+              <option value="imaging">Imaging</option>
+              <option value="laboratory">Laboratory</option>
+            </select>
+          </div>
+          <div class="filter-stats"><span id="eqCount">—</span> available</div>
+        </div>
+
+        <div class="equipment-grid" id="modEquipmentGrid">
+          <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <p>Fill in the schedule details and click "Show Available Equipment"</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTION BAR (multi mode) -->
+<div class="action-bar hidden" id="modActionBar">
+  <div class="action-count"><strong id="modSelectedCount">0</strong> items selected</div>
+  <div class="action-buttons">
+    <button class="btn btn-secondary" onclick="clearMultiSelection()">Clear</button>
+    <button class="btn btn-primary" onclick="proceedToConfirm()">Proceed to Request</button>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal" id="confirmModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="confirmModalTitle">Confirm Booking Request</div>
+        <div class="modal-subtitle">Review details before submitting to admin</div>
+      </div>
+      <button class="modal-close" onclick="closeConfirmModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <label class="form-label">Selected Equipment</label>
+        <div class="equipment-badges" id="confirmEqList"></div>
+      </div>
+
+      <div class="modal-section modal-row">
+        <div>
+          <label class="form-label">Date</label>
+          <div class="modal-val" id="confirmDate"></div>
+        </div>
+        <div>
+          <label class="form-label">Time Slot</label>
+          <div class="modal-val" id="confirmTime"></div>
+        </div>
+      </div>
+
+      <div class="modal-section modal-row">
+        <div>
+          <label class="form-label">Doctor / Staff</label>
+          <div class="modal-val" id="confirmStaff"></div>
+        </div>
+        <div>
+          <label class="form-label">Priority</label>
+          <div class="modal-val" id="confirmPriority"></div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <label class="form-label">Purpose</label>
+        <div class="modal-val" id="confirmPurpose"></div>
+      </div>
+
+      <!-- Location inputs (dynamic) -->
+      <div class="modal-section" id="locationSection">
+        <label class="form-label">Location Details <span class="req">*</span></label>
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 12px;" id="locationDesc">Enter where the equipment will be used:</div>
+        <div id="locationInputs"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeConfirmModal()">Edit</button>
+        <button class="btn btn-primary" onclick="submitBookingRequest()">Confirm & Submit Request</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const equipmentList = {{ equipment_json | safe }};
+
+  let currentMode    = 'single';
+  let selectedItems  = [];
+  let currentFilters = null;
+  let eqLocations    = {};
+  let commonLoc      = { ward: '', floor: '', room_no: '' };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('modDate').value = today;
+    document.getElementById('modDate').min  = today;
+
+    document.getElementById('modStart').addEventListener('change', calcDuration);
+    document.getElementById('modEnd').addEventListener('change', calcDuration);
+  });
+
+  function calcDuration() {
+    const s = document.getElementById('modStart').value;
+    const e = document.getElementById('modEnd').value;
+    if (!s || !e) return;
+    const [sh, sm] = s.split(':').map(Number);
+    const [eh, em] = e.split(':').map(Number);
+    const diff = (eh * 60 + em) - (sh * 60 + sm);
+    if (diff < 0) { document.getElementById('modDuration').textContent = 'Invalid'; return; }
+    const h = Math.floor(diff / 60), m = diff % 60;
+    document.getElementById('modDuration').textContent = h > 0 ? `${h}h ${m}m` : `${m}m`;
+  }
+
+  function switchMode(mode, el) {
+    currentMode = mode;
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const grid = document.getElementById('modEquipmentGrid');
+    if (mode === 'multi') grid.classList.add('multi-mode');
+    else grid.classList.remove('multi-mode');
+    clearMultiSelection();
+    if (currentFilters) renderEquipmentGrid();
+  }
+
+  async function loadEquipment() {
+    const date     = document.getElementById('modDate').value;
+    const start    = document.getElementById('modStart').value;
+    const end      = document.getElementById('modEnd').value;
+    const staff    = document.getElementById('modStaff').value.trim();
+    const purpose  = document.getElementById('modPurpose').value;
+    const priority = document.getElementById('modPriority').value;
+
+    if (!date || !start || !end || !staff || !purpose || !priority) {
+      alert('Please fill in all schedule fields before searching.'); return;
+    }
+    if (end <= start) { alert('End time must be after start time.'); return; }
+
+    const today = new Date().toISOString().split('T')[0];
+    if (date < today) { alert('Date cannot be in the past.'); return; }
+
+    currentFilters = { date, start, end, staff, purpose, priority };
+    clearMultiSelection();
+    await renderEquipmentGrid();
+  }
+
+  async function renderEquipmentGrid() {
+    const grid = document.getElementById('modEquipmentGrid');
+    grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">⏳</div><p>Checking availability...</p></div>';
+
+    const search   = document.getElementById('modSearch').value.toLowerCase();
+    const catFilter= document.getElementById('modCategory').value.toLowerCase();
+    const { date, start, end } = currentFilters;
+
+    let html = '';
+    let totalShown = 0, totalAvail = 0;
+
+    for (const eq of equipmentList) {
+      const name = (eq.name || '').toLowerCase();
+      const ward = (eq.ward || '').toLowerCase();
+      const cat  = (eq.category || '').toLowerCase();
+
+      if (search && !name.includes(search) && !ward.includes(search)) continue;
+      if (catFilter && cat !== catFilter) continue;
+      totalShown++;
+
+      const avail = await checkAvailability(eq.id, date, start, end);
+      if (avail) totalAvail++;
+
+      const statusCls = avail ? 'avail' : 'booked';
+      const statusTxt = avail ? 'Available' : 'Booked';
+
+      if (currentMode === 'single') {
+        html += `
+          <div class="equipment-card ${!avail ? 'unavailable' : ''}">
+            <div class="eq-header">
+              ${eq.brand ? `<div class="eq-brand">${esc(eq.brand)}</div>` : ''}
+              <div class="eq-name">${esc(eq.name)}</div>
+              <div class="eq-meta">
+                <span>ID: ${String(eq.id).padStart(3,'0')}</span>
+                <span class="cat-badge">${esc(eq.category)}</span>
+              </div>
+              <div class="eq-status-badge ${statusCls}">
+                <div class="eq-status-indicator"></div>${statusTxt}
+              </div>
+            </div>
+            <div class="eq-body">
+              <div class="eq-details">
+                <div><div class="eq-detail-label">Ward</div><div class="eq-detail-value">${esc(eq.ward || '—')}</div></div>
+                <div><div class="eq-detail-label">Type</div><div class="eq-detail-value">${eq.is_portable ? 'Portable' : 'Fixed'}</div></div>
+              </div>
+              <div class="eq-avail-box ${statusCls}">
+                <div class="eq-avail-label">Status</div>
+                <div class="eq-avail-value">${avail ? 'Available for Booking' : 'Already Booked'}</div>
+              </div>
+              <button class="btn btn-primary btn-full" onclick="singleBook(${eq.id})" ${!avail ? 'disabled' : ''}>
+                Request Booking
+              </button>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="equipment-card ${!avail ? 'unavailable' : ''}" id="eqcard-${eq.id}">
+            <input type="checkbox" class="eq-card-checkbox" id="chk-${eq.id}"
+              onchange="toggleMulti(${eq.id}, this.checked)" ${!avail ? 'disabled' : ''}>
+            <div class="eq-header">
+              ${eq.brand ? `<div class="eq-brand">${esc(eq.brand)}</div>` : ''}
+              <div class="eq-name">${esc(eq.name)}</div>
+              <div class="eq-meta">
+                <span>ID: ${String(eq.id).padStart(3,'0')}</span>
+                <span class="cat-badge">${esc(eq.category)}</span>
+              </div>
+              <div class="eq-status-badge ${statusCls}">
+                <div class="eq-status-indicator"></div>${statusTxt}
+              </div>
+            </div>
+            <div class="eq-body">
+              <div class="eq-details">
+                <div><div class="eq-detail-label">Ward</div><div class="eq-detail-value">${esc(eq.ward || '—')}</div></div>
+                <div><div class="eq-detail-label">Type</div><div class="eq-detail-value">${eq.is_portable ? 'Portable' : 'Fixed'}</div></div>
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+
+    document.getElementById('eqCount').innerHTML = `<span>${totalAvail}</span> of ${totalShown}`;
+    grid.innerHTML = html || '<div class="empty-state"><div class="empty-state-icon">🔍</div><p>No equipment found matching your search</p></div>';
+  }
+
+  function filterEquipmentGrid() {
+    if (currentFilters) renderEquipmentGrid();
+  }
+
+  async function checkAvailability(id, date, start, end) {
+    try {
+      const r = await fetch(`/equipment-availability/${id}?date=${date}&start_time=${start}&end_time=${end}`);
+      const d = await r.json();
+      return d.available;
+    } catch { return false; }
+  }
+
+  async function singleBook(id) {
+    const eq = equipmentList.find(e => e.id === id);
+    if (!eq) return;
+    const ok = await checkAvailability(id, currentFilters.date, currentFilters.start, currentFilters.end);
+    if (!ok) { alert('This equipment is no longer available.'); return; }
+    selectedItems = [eq];
+    showConfirmModal();
+  }
+
+  function toggleMulti(id, checked) {
+    const eq = equipmentList.find(e => e.id === id);
+    if (!eq) return;
+    const card = document.getElementById(`eqcard-${id}`);
+    if (checked) { selectedItems.push(eq); card.classList.add('selected'); }
+    else { selectedItems = selectedItems.filter(e => e.id !== id); card.classList.remove('selected'); }
+    updateMultiBar();
+  }
+
+  function updateMultiBar() {
+    const bar = document.getElementById('modActionBar');
+    document.getElementById('modSelectedCount').textContent = selectedItems.length;
+    if (currentMode === 'multi' && selectedItems.length > 0) bar.classList.remove('hidden');
+    else bar.classList.add('hidden');
+  }
+
+  function clearMultiSelection() {
+    selectedItems = [];
+    eqLocations = {};
+    commonLoc = { ward: '', floor: '', room_no: '' };
+    document.querySelectorAll('.eq-card-checkbox').forEach(cb => cb.checked = false);
+    document.querySelectorAll('.equipment-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('modActionBar').classList.add('hidden');
+  }
+
+  async function proceedToConfirm() {
+    if (selectedItems.length === 0) return;
+    for (const eq of selectedItems) {
+      const ok = await checkAvailability(eq.id, currentFilters.date, currentFilters.start, currentFilters.end);
+      if (!ok) { alert(`${eq.name} is no longer available. Please refresh.`); await renderEquipmentGrid(); return; }
+    }
+    showConfirmModal();
+  }
+
+  function showConfirmModal() {
+    if (!currentFilters || selectedItems.length === 0) return;
+
+    document.getElementById('confirmModalTitle').textContent =
+      selectedItems.length > 1 ? 'Confirm Multi-Resource Request' : 'Confirm Booking Request';
+
+    document.getElementById('confirmEqList').innerHTML =
+      selectedItems.map(e => `<div class="eq-badge">${esc(e.name)}</div>`).join('');
+
+    const dateObj = new Date(currentFilters.date);
+    document.getElementById('confirmDate').textContent =
+      dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    document.getElementById('confirmTime').textContent    = `${currentFilters.start} – ${currentFilters.end}`;
+    document.getElementById('confirmStaff').textContent   = currentFilters.staff;
+    document.getElementById('confirmPriority').textContent= capitalize(currentFilters.priority);
+    document.getElementById('confirmPurpose').textContent = capitalize(currentFilters.purpose);
+
+    renderLocationInputs();
+    document.getElementById('confirmModal').classList.add('active');
+  }
+
+  function closeConfirmModal() {
+    document.getElementById('confirmModal').classList.remove('active');
+  }
+
+  function renderLocationInputs() {
+    const container = document.getElementById('locationInputs');
+    const desc      = document.getElementById('locationDesc');
+    let html = '';
+
+    if (currentMode === 'single') {
+      desc.textContent = 'Enter where the equipment will be used during the booking:';
+      for (const eq of selectedItems) {
+        if (!eq.is_portable) {
+          html += `<div style="padding:12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;margin-bottom:12px;">
+            <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px;">${esc(eq.name)} — FIXED LOCATION</div>
+            <div style="font-size:12px;color:#94a3b8;">This equipment is stationary and will remain at its current location.</div>
+          </div>`; continue;
+        }
+        const loc = eqLocations[eq.id] || {};
+        html += `
+          <div style="background:rgba(0,180,166,0.04);border:1px solid rgba(0,180,166,0.15);border-radius:12px;padding:16px;margin-bottom:14px;">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text);border-bottom:2px solid var(--teal);padding-bottom:8px;margin-bottom:12px;">${esc(eq.name)}</div>
+            <div class="location-input-group">
+              <label class="location-input-label">Ward / Department</label>
+              <input type="text" class="loc-input" id="ward_${eq.id}" value="${esc(loc.ward||'')}" placeholder="e.g. Cardiology Ward" onchange="eqLocations[${eq.id}]=(eqLocations[${eq.id}]||{}); eqLocations[${eq.id}].ward=this.value">
+            </div>
+            <div class="loc-row">
+              <div class="location-input-group">
+                <label class="location-input-label">Floor</label>
+                <input type="text" class="loc-input" id="floor_${eq.id}" value="${esc(loc.floor||'')}" placeholder="e.g. 3" onchange="eqLocations[${eq.id}]=(eqLocations[${eq.id}]||{}); eqLocations[${eq.id}].floor=this.value">
+              </div>
+              <div class="location-input-group">
+                <label class="location-input-label">Room No.</label>
+                <input type="text" class="loc-input" id="room_${eq.id}" value="${esc(loc.room_no||'')}" placeholder="e.g. 302" onchange="eqLocations[${eq.id}]=(eqLocations[${eq.id}]||{}); eqLocations[${eq.id}].room_no=this.value">
+              </div>
+            </div>
+          </div>`;
+      }
+    } else {
+      const portable = selectedItems.filter(e => e.is_portable);
+      if (portable.length === 0) {
+        html = `<div style="padding:20px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;">
+          <div style="font-size:20px;margin-bottom:8px;">📍</div>
+          <div style="font-weight:600;color:#64748b;">All selected equipment are fixed — no location update needed.</div></div>`;
+      } else {
+        desc.textContent = `Enter the shared location for ${portable.length} portable item(s):`;
+        html = `
+          <div style="background:rgba(0,180,166,0.04);border:1px solid rgba(0,180,166,0.15);border-radius:12px;padding:16px;">
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--text);border-bottom:2px solid var(--teal);padding-bottom:8px;margin-bottom:12px;">Shared Equipment Location</div>
+            <div class="location-input-group">
+              <label class="location-input-label">Ward / Department</label>
+              <input type="text" class="loc-input" id="common_ward" value="${esc(commonLoc.ward)}" placeholder="e.g. Cardiology Ward" oninput="commonLoc.ward=this.value">
+            </div>
+            <div class="loc-row">
+              <div class="location-input-group">
+                <label class="location-input-label">Floor</label>
+                <input type="text" class="loc-input" id="common_floor" value="${esc(commonLoc.floor)}" placeholder="e.g. 3" oninput="commonLoc.floor=this.value">
+              </div>
+              <div class="location-input-group">
+                <label class="location-input-label">Room No.</label>
+                <input type="text" class="loc-input" id="common_room" value="${esc(commonLoc.room_no)}" placeholder="e.g. 302" oninput="commonLoc.room_no=this.value">
+              </div>
+            </div>
+          </div>`;
+      }
+    }
+
+    container.innerHTML = html;
+  }
+
+  async function submitBookingRequest() {
+    if (currentMode === 'single') {
+      for (const eq of selectedItems) {
+        if (!eq.is_portable) continue;
+        eqLocations[eq.id] = {
+          ward:    (document.getElementById(`ward_${eq.id}`)  || {value:''}).value,
+          floor:   (document.getElementById(`floor_${eq.id}`) || {value:''}).value,
+          room_no: (document.getElementById(`room_${eq.id}`)  || {value:''}).value
+        };
+      }
+    } else {
+      commonLoc.ward    = (document.getElementById('common_ward')  || {value:''}).value;
+      commonLoc.floor   = (document.getElementById('common_floor') || {value:''}).value;
+      commonLoc.room_no = (document.getElementById('common_room')  || {value:''}).value;
+    }
+
+    const errors = [];
+    if (currentMode === 'single') {
+      for (const eq of selectedItems) {
+        if (!eq.is_portable) continue;
+        const loc = eqLocations[eq.id] || {};
+        if (!loc.ward?.trim())    errors.push(`${eq.name}: Ward is required`);
+        if (!loc.floor?.trim())   errors.push(`${eq.name}: Floor is required`);
+        if (!loc.room_no?.trim()) errors.push(`${eq.name}: Room No. is required`);
+      }
+    } else {
+      if (selectedItems.some(e => e.is_portable)) {
+        if (!commonLoc.ward?.trim())    errors.push('Ward is required');
+        if (!commonLoc.floor?.trim())   errors.push('Floor is required');
+        if (!commonLoc.room_no?.trim()) errors.push('Room No. is required');
+      }
+    }
+    if (errors.length) { alert('Please fill location details:\n\n' + errors.join('\n')); return; }
+
+    const locMap = {};
+    if (currentMode === 'single') {
+      for (const eq of selectedItems) {
+        locMap[String(eq.id)] = eq.is_portable
+          ? { ward: eqLocations[eq.id]?.ward || '', floor: parseInt(eqLocations[eq.id]?.floor) || null, room_no: eqLocations[eq.id]?.room_no || '' }
+          : { ward: eq.ward || '', floor: null, room_no: '' };
+      }
+    } else {
+      for (const eq of selectedItems) {
+        locMap[String(eq.id)] = eq.is_portable
+          ? { ward: commonLoc.ward, floor: parseInt(commonLoc.floor) || null, room_no: commonLoc.room_no }
+          : { ward: eq.ward || '', floor: null, room_no: '' };
+      }
+    }
+
+    const fd = new FormData();
+    fd.append('staff',              currentFilters.staff);
+    fd.append('purpose',            currentFilters.purpose);
+    fd.append('priority',           currentFilters.priority);
+    fd.append('date',               currentFilters.date);
+    fd.append('start_time',         currentFilters.start);
+    fd.append('end_time',           currentFilters.end);
+    fd.append('equipment_ids',      selectedItems.map(e => e.id).join(','));
+    fd.append('equipment_locations', JSON.stringify(locMap));
+
+    try {
+      const res  = await fetch('/book-equipment', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        alert(`✅ Booking Request Submitted!\n\nRequest ID: ${data.booking_id}\nStatus: Awaiting Admin Approval`);
+        location.href = '/doctor-dashboard';
+      } else {
+        alert('❌ Failed: ' + (data.detail || data.error || 'Unknown error'));
+      }
+    } catch (err) {
+      alert('❌ Server error: ' + err.message);
+    }
+  }
+
+  function esc(text) {
+    if (!text) return '';
+    return String(text).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+  }
+  function capitalize(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+</script>
+
+</body>
+</html>
