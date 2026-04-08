@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Slot - MediCare Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&family=Oxanium:wght@600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:    #0b1e3d; --navy2:   #112958; --teal:    #00b4a6; --teal2:   #00d4c4;
+            --sky:     #38bdf8; --accent:  #f59e0b; --red:     #ef4444; --green:   #22c55e;
+            --surface: #f0f4fa; --card:    #ffffff; --border:  rgba(0,180,166,0.18);
+            --text:    #0b1e3d; --muted:   #5b7099;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+        /* Topbar */
+        .topbar { background: var(--navy); padding: 0 40px; height: 64px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .topbar-brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { width: 36px; height: 36px; background: var(--teal); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 16px rgba(0,180,166,0.4); }
+        .brand-name { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: white; letter-spacing: -0.02em; }
+        .booking-for { font-size: 13px; color: rgba(255,255,255,0.5); display: flex; align-items: center; gap: 6px; }
+        .booking-for strong { color: var(--teal2); font-weight: 600; }
+
+        /* Main grid */
+        .page { display: grid; grid-template-columns: 380px 1fr; gap: 24px; padding: 32px 40px; max-width: 1200px; margin: 0 auto; }
+
+        /* Cards */
+        .card { background: var(--card); border-radius: 16px; padding: 26px; box-shadow: 0 2px 16px rgba(11,30,61,0.08); border: 1px solid rgba(0,0,0,0.05); animation: fadeUp 0.45s ease both; }
+        .card:nth-child(2) { animation-delay: 0.08s; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+        .card-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid rgba(0,0,0,0.05); display: flex; align-items: center; gap: 8px; }
+        .card-title-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+
+        /* Info block */
+        .info-block { background: rgba(0,180,166,0.07); border: 1px solid rgba(0,180,166,0.18); border-radius: 10px; padding: 14px 16px; margin-bottom: 22px; }
+        .info-row { font-size: 13px; color: var(--text); margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+        .info-row:last-child { margin: 0; }
+        .info-row strong { color: var(--teal); font-weight: 600; }
+
+        /* Slot grid */
+        .slot-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 10px; }
+        .slot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 16px; }
+        .slot-btn {
+            padding: 12px 8px; border: 1.5px solid rgba(0,0,0,0.09); border-radius: 10px;
+            background: white; cursor: pointer; font-size: 12px; text-align: center;
+            transition: all 0.2s; font-weight: 600; font-family: 'DM Sans', sans-serif; color: var(--text);
+        }
+        .slot-btn:hover:not(.booked) { border-color: var(--teal); color: var(--teal); background: rgba(0,180,166,0.06); }
+        .slot-btn.booked { background: rgba(239,68,68,0.06); color: rgba(239,68,68,0.6); cursor: not-allowed; border-color: rgba(239,68,68,0.2); text-decoration: line-through; }
+        .slot-btn.selected { background: var(--teal); color: white; border-color: var(--teal); box-shadow: 0 4px 14px rgba(0,180,166,0.3); }
+
+        /* Legend */
+        .legend { display: flex; gap: 14px; font-size: 11px; flex-wrap: wrap; color: var(--muted); margin-bottom: 22px; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .ldot { width: 12px; height: 12px; border-radius: 3px; }
+
+        /* Confirmation badge */
+        .confirm-badge { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25); border-left: 3px solid var(--green); border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; display: none; font-size: 13px; line-height: 1.7; color: var(--text); }
+        .confirm-id { font-family: 'Oxanium', sans-serif; font-size: 1.1rem; font-weight: 800; color: var(--green); }
+
+        /* Buttons */
+        .btn-confirm { background: var(--teal); color: white; border: none; padding: 13px; width: 100%; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; font-family: 'Syne', sans-serif; transition: all 0.2s; box-shadow: 0 4px 16px rgba(0,180,166,0.25); }
+        .btn-confirm:hover { background: var(--teal2); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,180,166,0.35); }
+        .btn-back { background: rgba(11,30,61,0.06); color: var(--muted); border: none; padding: 11px; width: 100%; border-radius: 10px; cursor: pointer; margin-top: 10px; font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 13px; transition: background 0.2s; }
+        .btn-back:hover { background: rgba(11,30,61,0.1); color: var(--text); }
+
+        /* History table */
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border-bottom: 1.5px solid rgba(0,0,0,0.07); }
+        td { padding: 13px 14px; border-bottom: 1px solid rgba(0,0,0,0.04); font-size: 13px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(0,180,166,0.025); }
+
+        .bid { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--teal); font-weight: 600; }
+        .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-Pending  { background: rgba(245,158,11,0.1); color: var(--accent); }
+        .badge-Approved { background: rgba(34,197,94,0.1);  color: var(--green); }
+        .badge-Rejected { background: rgba(91,112,153,0.1); color: var(--muted); }
+        .empty-msg { text-align: center; color: var(--muted); padding: 24px; font-size: 13px; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,180,166,0.3); border-radius: 10px; }
+
+        /*  Responsive  */
+        @media (max-width: 900px) {
+            .page { grid-template-columns: 1fr; padding: 20px; gap: 20px; }
+            .topbar { padding: 0 20px; }
+        }
+
+        @media (max-width: 768px) {
+            .topbar { padding: 0 16px; height: 56px; }
+            .brand-name { font-size: 15px; }
+            .brand-logo { width: 30px; height: 30px; font-size: 0.9rem; }
+            .booking-for { font-size: 12px; }
+
+            /* Stack the two-column grid to single column */
+            .page { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+
+            .card { padding: 18px; }
+
+            /* Slot grid: 4 cols on tablet */
+            .slot-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+            .slot-btn { padding: 10px 6px; font-size: 11px; }
+
+            /* History table: horizontal scroll */
+            .card:last-child { overflow-x: auto; }
+            table { min-width: 460px; }
+
+            .confirm-badge { font-size: 12px; }
+        }
+
+        @media (max-width: 480px) {
+            .topbar { padding: 0 12px; height: 52px; }
+            .brand-name { font-size: 14px; }
+            .booking-for { display: none; }
+
+            .page { padding: 12px; gap: 12px; }
+            .card { padding: 14px; border-radius: 12px; }
+
+            /* Slot grid: 3 cols on phone */
+            .slot-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .slot-btn { padding: 9px 4px; font-size: 11px; border-radius: 8px; }
+
+            .btn-confirm, .btn-back { font-size: 13px; padding: 12px; }
+            .card-title { font-size: 13px; margin-bottom: 14px; }
+            .info-row { font-size: 12px; }
+
+            td, th { padding: 9px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-brand">
+        <div class="brand-logo"></div>
+        <div class="brand-name">MediCare Hub</div>
+    </div>
+    <div class="booking-for">Booking for: <strong id="patient-label">Patient</strong></div>
+</header>
+
+<div class="page">
+    <!-- LEFT: Booking -->
+    <div class="card">
+        <div id="confirm-badge" class="confirm-badge">
+             <strong>Appointment Requested!</strong><br>
+            Booking ID: <span id="new-id" class="confirm-id"></span><br>
+            <small style="color:var(--muted)">Save this ID to track your appointment.</small>
+        </div>
+
+        <div class="card-title"><div class="card-title-dot"></div>⏰ Select Time Slot</div>
+
+        <div class="info-block">
+            <div class="info-row"> <strong>Doctor:</strong> <span id="doc-name-display">—</span></div>
+            <div class="info-row"> <strong>Date:</strong> <span id="date-display">—</span></div>
+        </div>
+
+        <div class="slot-label">Available Slots</div>
+        <div class="slot-grid" id="slot-grid">
+            <div style="text-align:center;color:var(--muted);grid-column:span 3;padding:20px;font-size:13px;">Loading slots...</div>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item"><div class="ldot" style="background:white;border:1.5px solid rgba(0,0,0,0.1);"></div> Available</div>
+            <div class="legend-item"><div class="ldot" style="background:var(--teal);"></div> Selected</div>
+        </div>
+
+        <button class="btn-confirm" onclick="submitBooking()"> Confirm & Raise Request</button>
+        <button class="btn-back" onclick="window.location.href='/'">← Cancel / Go Back</button>
+    </div>
+
+    <!-- RIGHT: Schedule History -->
+    <div class="card">
+        <div class="card-title"><div class="card-title-dot"></div><span id="hist-title"> Schedule for Doctor</span></div>
+        <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;">All appointments for this doctor on the selected date:</p>
+        <table>
+            <thead>
+                <tr><th>Booking ID</th><th>Patient</th><th>Time</th><th>Status</th></tr>
+            </thead>
+            <tbody id="history-body">
+                <tr><td colspan="4" class="empty-msg">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const ALL_SLOTS = ['09:00 AM','10:00 AM','11:00 AM','12:00 PM','01:00 PM','02:00 PM','03:00 PM','04:00 PM','05:00 PM'];
+    const params      = new URLSearchParams(window.location.search);
+    const doctorName  = params.get('name')    || 'Dr. Sarah Connor';
+    const apptDate    = params.get('date')    || 'Not Selected';
+    const patientName = params.get('patient') || 'Guest';
+    // Email is sourced securely from the server session — never from user input
+    const patientEmail = '{{ patient_email }}'  || null;
+
+    document.getElementById('doc-name-display').innerText = doctorName;
+    document.getElementById('date-display').innerText     = apptDate;
+    document.getElementById('patient-label').innerText    = patientName;
+    document.getElementById('hist-title').innerText       = ` ${doctorName} — ${apptDate}`;
+
+    let selectedTime = null, bookedSlots = [];
+
+    // Convert "10:00 AM" / "02:00 PM" to 24h minutes for comparison
+    function slotToMinutes(slot) {
+        const [time, meridiem] = slot.split(' ');
+        let [h, m] = time.split(':').map(Number);
+        if (meridiem === 'PM' && h !== 12) h += 12;
+        if (meridiem === 'AM' && h === 12) h = 0;
+        return h * 60 + m;
+    }
+
+    function isPastSlot(slot) {
+        const today = new Date().toISOString().split('T')[0];
+        if (apptDate !== today) return false;
+        const now = new Date();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        return slotToMinutes(slot) <= currentMinutes;
+    }
+
+    async function loadSlots() {
+        const resp = await fetch(`/api/booked_slots?doctor=${encodeURIComponent(doctorName)}&date=${apptDate}`);
+        const data = await resp.json();
+        bookedSlots = data.booked || [];
+        renderSlots(); loadHistory();
+    }
+
+    function renderSlots() {
+        const grid = document.getElementById('slot-grid');
+        grid.innerHTML = '';
+        const availableSlots = ALL_SLOTS.filter(slot => !bookedSlots.includes(slot) && !isPastSlot(slot));
+        if (!availableSlots.length) {
+            const today = new Date().toISOString().split('T')[0];
+            const msg = apptDate === today
+                ? 'No more slots available for today. Please choose another date.'
+                : 'No available slots for this date. Please choose another date.';
+            grid.innerHTML = `<div style="text-align:center;color:var(--muted);grid-column:span 3;padding:20px;font-size:13px;">${msg}</div>`;
+            return;
+        }
+        availableSlots.forEach(slot => {
+            const btn = document.createElement('div');
+            btn.className = 'slot-btn';
+            btn.innerText = slot;
+            btn.onclick = () => selectSlot(btn, slot);
+            grid.appendChild(btn);
+        });
+    }
+
+    function selectSlot(el, time) {
+        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedTime = time;
+    }
+
+    async function loadHistory() {
+        const resp = await fetch('/api/appointments');
+        const all  = await resp.json();
+        const filtered = all.filter(a => a.doctor_name === doctorName && a.appointment_date === apptDate);
+        const tbody = document.getElementById('history-body');
+        if (!filtered.length) { tbody.innerHTML = '<tr><td colspan="4" class="empty-msg">No appointments for this date yet.</td></tr>'; return; }
+        tbody.innerHTML = '';
+        filtered.forEach(a => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><span class="bid">${a.id}</span></td>
+                    <td>${a.patient_name}</td>
+                    <td>${a.appointment_time}</td>
+                    <td><span class="badge badge-${a.status}">${a.status}</span></td>
+                </tr>`;
+        });
+    }
+
+    async function submitBooking() {
+        if (!selectedTime) { alert('Please select an available time slot first.'); return; }
+        const resp = await fetch('/api/book', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ doctor: doctorName, date: apptDate, time: selectedTime, patient_name: patientName, patient_email: patientEmail })
+        });
+        if (resp.status === 409) { alert(' This slot was just taken. Please choose another time.'); await loadSlots(); return; }
+        const data = await resp.json();
+        if (data.booking_id) {
+            document.getElementById('new-id').innerText = data.booking_id;
+            document.getElementById('confirm-badge').style.display = 'block';
+            selectedTime = null; await loadSlots();
+        } else { alert('Booking failed. Please try again.'); }
+    }
+
+    loadSlots();
+</script>
+</body>
+</html>

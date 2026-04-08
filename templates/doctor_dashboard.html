@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Schedule — MediCare Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&family=Oxanium:wght@600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:    #0b1e3d; --navy2:  #112958; --teal:   #00b4a6; --teal2:  #00d4c4;
+            --accent:  #f59e0b; --red:    #ef4444; --green:  #22c55e;
+            --surface: #f0f4fa; --card:   #ffffff; --text:   #0b1e3d; --muted:  #5b7099;
+            --border:  rgba(0,0,0,0.06);
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; }
+
+        /* ── Topbar ── */
+        .topbar {
+            background: var(--navy); height: 64px; padding: 0 40px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 90;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .brand-logo  { width: 36px; height: 36px; background: var(--teal); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 16px rgba(0,180,166,0.4); }
+        .brand-name  { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: white; }
+        .topbar-sep  { width: 1px; height: 20px; background: rgba(255,255,255,0.12); margin: 0 4px; }
+        .page-label  { font-size: 13px; color: rgba(255,255,255,0.45); }
+
+        .topbar-right { display: flex; align-items: center; gap: 14px; }
+        .doctor-chip {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(0,180,166,0.12); border: 1px solid rgba(0,180,166,0.2);
+            border-radius: 20px; padding: 5px 14px 5px 8px;
+        }
+        .doctor-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--teal); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+        .doctor-chip-name { font-size: 13px; font-weight: 600; color: var(--teal2); }
+        .btn-logout {
+            font-size: 12px; color: rgba(255,255,255,0.45); text-decoration: none;
+            padding: 6px 12px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.2s; cursor: pointer; background: none; font-family: 'DM Sans', sans-serif;
+        }
+        .btn-logout:hover { background: rgba(255,255,255,0.07); color: white; }
+
+        /* ── Page ── */
+        .page { max-width: 1100px; margin: 0 auto; padding: 32px 40px; }
+
+        /* ── Date bar ── */
+        .date-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 16px; margin-bottom: 28px; flex-wrap: wrap;
+        }
+        .date-heading { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
+        .date-heading span { color: var(--teal); }
+        .date-controls { display: flex; align-items: center; gap: 10px; }
+        .date-nav-btn {
+            width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--border);
+            background: var(--card); cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 15px; transition: all 0.2s; color: var(--muted);
+        }
+        .date-nav-btn:hover { border-color: var(--teal); color: var(--teal); background: rgba(0,180,166,0.05); }
+        .date-input {
+            padding: 7px 12px; border: 1.5px solid var(--border); border-radius: 9px;
+            font-size: 13px; font-family: 'DM Sans', sans-serif; color: var(--text);
+            background: var(--card); cursor: pointer; transition: border-color 0.2s;
+        }
+        .date-input:focus { outline: none; border-color: var(--teal); }
+        .today-btn {
+            padding: 7px 14px; border-radius: 9px; border: 1.5px solid var(--border);
+            background: var(--card); font-size: 12px; font-weight: 700; color: var(--muted);
+            cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+        }
+        .today-btn:hover { border-color: var(--teal); color: var(--teal); }
+
+        /* ── KPI strip ── */
+        .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+        .kpi-card {
+            background: var(--card); border-radius: 14px; padding: 16px 20px;
+            border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(11,30,61,0.05);
+            display: flex; align-items: center; gap: 14px;
+            animation: fadeUp 0.5s ease both;
+        }
+        .kpi-card:nth-child(1){animation-delay:.04s} .kpi-card:nth-child(2){animation-delay:.08s}
+        .kpi-card:nth-child(3){animation-delay:.12s} .kpi-card:nth-child(4){animation-delay:.16s}
+        .kpi-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; }
+        .kpi-icon.teal  { background: rgba(0,180,166,0.1); }
+        .kpi-icon.amber { background: rgba(245,158,11,0.1); }
+        .kpi-icon.green { background: rgba(34,197,94,0.1); }
+        .kpi-icon.red   { background: rgba(239,68,68,0.1); }
+        .kpi-val   { font-family: 'Oxanium', sans-serif; font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
+        .kpi-label { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 500; }
+
+        /* ── Main grid ── */
+        .main-grid { display: grid; grid-template-columns: 1fr 300px; gap: 22px; align-items: start; }
+
+        /* ── Schedule panel ── */
+        .panel {
+            background: var(--card); border-radius: 16px; padding: 24px 26px;
+            border: 1px solid var(--border); box-shadow: 0 2px 14px rgba(11,30,61,0.06);
+            animation: fadeUp 0.5s ease both; animation-delay: 0.2s;
+        }
+        .panel-hdr {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+        }
+        .panel-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .pdot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+
+        /* Filter chips */
+        .filter-chips { display: flex; gap: 7px; flex-wrap: wrap; }
+        .chip {
+            padding: 4px 13px; border-radius: 20px; font-size: 11px; font-weight: 700;
+            border: 1.5px solid var(--border); cursor: pointer; transition: all 0.2s;
+            font-family: 'DM Sans', sans-serif; color: var(--muted); background: white;
+        }
+        .chip:hover { border-color: var(--teal); color: var(--teal); }
+        .chip.active { background: var(--teal); color: white; border-color: var(--teal); }
+
+        /* ── Appointment rows ── */
+        .appt-list { display: flex; flex-direction: column; gap: 10px; }
+
+        .appt-row {
+            display: flex; align-items: center; gap: 14px;
+            padding: 14px 16px; border-radius: 12px;
+            border: 1.5px solid var(--border); background: #fafcff;
+            transition: all 0.2s; animation: fadeUp 0.4s ease both;
+        }
+        .appt-row:hover { border-color: rgba(0,180,166,0.25); box-shadow: 0 4px 16px rgba(0,180,166,0.07); }
+        .appt-row.emg { border-color: rgba(239,68,68,0.2); background: rgba(239,68,68,0.02); }
+
+        .appt-time-col { flex-shrink: 0; width: 80px; text-align: center; }
+        .appt-time { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; color: var(--teal); }
+        .appt-slot-num { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+        .appt-divider { width: 1px; height: 40px; background: var(--border); flex-shrink: 0; }
+
+        .appt-info { flex: 1; min-width: 0; }
+        .appt-patient { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+        .appt-meta    { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+        .appt-id      { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--teal); }
+        .emg-tag      { font-size: 10px; font-weight: 700; background: rgba(239,68,68,0.1); color: var(--red); padding: 2px 7px; border-radius: 4px; letter-spacing: 0.04em; }
+
+        .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+        .badge-Pending  { background: rgba(245,158,11,0.1); color: var(--accent); }
+        .badge-Approved { background: rgba(34,197,94,0.1);  color: var(--green); }
+        .badge-Rejected { background: rgba(91,112,153,0.1); color: var(--muted); }
+        .badge-Emergency_Override { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+        .badge-Cancelled { background: rgba(91,112,153,0.1); color: var(--muted); }
+
+        .action-btns { display: flex; gap: 6px; flex-shrink: 0; }
+        .abtn { padding: 5px 12px; border: none; border-radius: 7px; cursor: pointer; font-size: 11px; font-weight: 700; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+        .abtn.ok  { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+        .abtn.ok:hover  { background: var(--green); color: white; }
+        .abtn.ng  { background: rgba(91,112,153,0.1); color: var(--muted); border: 1px solid rgba(91,112,153,0.15); }
+        .abtn.ng:hover  { background: var(--muted); color: white; }
+
+        .empty-msg { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 13px; }
+        .empty-msg .empty-icon { font-size: 2.5rem; margin-bottom: 10px; opacity: 0.4; }
+
+        /* ── Right sidebar ── */
+        .sidebar-panel { display: flex; flex-direction: column; gap: 16px; }
+
+        /* Patient email tooltip */
+        .patient-email { font-size: 11px; color: rgba(0,180,166,0.7); margin-top: 2px; }
+
+        /* Week strip */
+        .week-strip { background: var(--card); border-radius: 16px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 2px 14px rgba(11,30,61,0.06); animation: fadeUp 0.5s ease both; animation-delay: 0.25s; }
+        .week-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+        .week-days  { display: flex; gap: 6px; }
+        .day-cell {
+            flex: 1; text-align: center; padding: 10px 4px; border-radius: 10px;
+            border: 1.5px solid var(--border); cursor: pointer; transition: all 0.2s;
+        }
+        .day-cell:hover { border-color: rgba(0,180,166,0.3); background: rgba(0,180,166,0.04); }
+        .day-cell.active { background: var(--teal); border-color: var(--teal); }
+        .day-cell.active .day-name, .day-cell.active .day-num { color: white; }
+        .day-name { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+        .day-num  { font-family: 'Oxanium', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); margin-top: 3px; }
+        .day-dot  { width: 4px; height: 4px; border-radius: 50%; background: var(--teal); margin: 4px auto 0; }
+        .day-cell.active .day-dot { background: rgba(255,255,255,0.6); }
+        .day-dot.hidden { visibility: hidden; }
+
+        /* Stat mini card */
+        .mini-panel { background: var(--card); border-radius: 16px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 2px 14px rgba(11,30,61,0.06); animation: fadeUp 0.5s ease both; animation-delay: 0.3s; }
+        .mini-panel-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+        .slot-overview { display: flex; flex-direction: column; gap: 7px; }
+        .slot-bar-row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+        .slot-bar-label { width: 70px; color: var(--muted); font-weight: 500; flex-shrink: 0; font-size: 11px; }
+        .slot-bar-track { flex: 1; height: 6px; background: rgba(0,0,0,0.06); border-radius: 10px; overflow: hidden; }
+        .slot-bar-fill  { height: 100%; border-radius: 10px; transition: width 0.6s ease; }
+        .slot-bar-count { width: 18px; text-align: right; color: var(--text); font-weight: 700; font-size: 11px; flex-shrink: 0; }
+
+        @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+        /* Toast */
+        #toast {
+            position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(60px);
+            background: var(--navy); color: white; font-size: 13px; font-weight: 500;
+            padding: 10px 20px; border-radius: 10px; transition: transform 0.3s ease, opacity 0.3s;
+            opacity: 0; z-index: 999; white-space: nowrap; border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+        #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        #toast.ok   { background: #064e3b; border-color: rgba(34,197,94,0.25); }
+        #toast.err  { background: #7f1d1d; border-color: rgba(239,68,68,0.25); }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,180,166,0.3); border-radius: 10px; }
+
+        @media(max-width:900px) {
+            .page { padding: 20px; }
+            .topbar { padding: 0 20px; }
+            .main-grid { grid-template-columns: 1fr; }
+            .kpi-strip { grid-template-columns: repeat(2,1fr); }
+            .week-days { gap: 4px; }
+        }
+        @media(max-width:540px) {
+            .kpi-strip { grid-template-columns: repeat(2,1fr); }
+            .appt-row { flex-wrap: wrap; }
+            .action-btns { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+    <div class="topbar-left">
+        <div class="brand-logo">🏥</div>
+        <div class="brand-name">MediCare Hub</div>
+        <div class="topbar-sep"></div>
+        <span class="page-label">My Schedule</span>
+    </div>
+    <div class="topbar-right">
+        <div class="doctor-chip">
+            <div class="doctor-avatar">🩺</div>
+            <span class="doctor-chip-name" id="doctor-name-display">Doctor</span>
+        </div>
+        <button class="btn-logout" onclick="logout()">Sign Out</button>
+    </div>
+</header>
+
+<div class="page">
+
+    <!-- Date bar -->
+    <div class="date-bar">
+        <div>
+            <div class="date-heading">Schedule for <span id="heading-date">Today</span></div>
+        </div>
+        <div class="date-controls">
+            <button class="date-nav-btn" onclick="shiftDay(-1)" title="Previous day">‹</button>
+            <input type="date" class="date-input" id="date-picker" onchange="onDateChange(this.value)">
+            <button class="date-nav-btn" onclick="shiftDay(1)" title="Next day">›</button>
+            <button class="today-btn" onclick="goToday()">Today</button>
+        </div>
+    </div>
+
+    <!-- KPI strip -->
+    <div class="kpi-strip">
+        <div class="kpi-card">
+            <div class="kpi-icon teal">📋</div>
+            <div><div class="kpi-val" id="kpi-total">0</div><div class="kpi-label">Total Today</div></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon amber">⏳</div>
+            <div><div class="kpi-val" id="kpi-pending">0</div><div class="kpi-label">Pending</div></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon green">✅</div>
+            <div><div class="kpi-val" id="kpi-approved">0</div><div class="kpi-label">Approved</div></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon red">🚨</div>
+            <div><div class="kpi-val" id="kpi-emg">0</div><div class="kpi-label">Emergency</div></div>
+        </div>
+    </div>
+
+    <!-- Main grid -->
+    <div class="main-grid">
+
+        <!-- LEFT: appointment list -->
+        <div class="panel">
+            <div class="panel-hdr">
+                <div class="panel-title"><div class="pdot"></div>Appointments</div>
+                <div class="filter-chips">
+                    <div class="chip active" onclick="setFilter('All',this)">All</div>
+                    <div class="chip" onclick="setFilter('Pending',this)">Pending</div>
+                    <div class="chip" onclick="setFilter('Approved',this)">Approved</div>
+                    <div class="chip" onclick="setFilter('Emergency',this)">Emergency</div>
+                </div>
+            </div>
+            <div class="appt-list" id="appt-list">
+                <div class="empty-msg"><div class="empty-icon">📅</div>Loading appointments…</div>
+            </div>
+        </div>
+
+        <!-- RIGHT sidebar -->
+        <div class="sidebar-panel">
+
+            <!-- Week strip -->
+            <div class="week-strip">
+                <div class="week-title">This Week</div>
+                <div class="week-days" id="week-strip"></div>
+            </div>
+
+            <!-- Slot overview -->
+            <div class="mini-panel">
+                <div class="mini-panel-title">Slot Overview</div>
+                <div class="slot-overview" id="slot-overview">
+                    <div style="font-size:12px;color:var(--muted);text-align:center;padding:12px 0;">Loading…</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    // ── State ───────────────────────────────────────────────────────────────────
+    const DOCTOR_NAME = '{{ doctor_name }}';
+    let currentDate   = localDateStr(new Date());
+    let allAppts      = [];
+    let currentFilter = 'All';
+
+    const ALL_SLOTS = ['09:00 AM','10:00 AM','11:00 AM','12:00 PM','01:00 PM','02:00 PM','03:00 PM','04:00 PM','05:00 PM'];
+
+    document.getElementById('doctor-name-display').innerText = DOCTOR_NAME;
+    document.getElementById('date-picker').value = currentDate;
+
+    // ── Init ────────────────────────────────────────────────────────────────────
+    buildWeekStrip();
+    loadSchedule();
+
+    // ── Local date helper (avoids UTC shift from toISOString) ───────────────────
+    function localDateStr(d) {
+        const y  = d.getFullYear();
+        const m  = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${dd}`;
+    }
+
+    // ── Date helpers ────────────────────────────────────────────────────────────
+    function formatDisplay(dateStr) {
+        const today = localDateStr(new Date());
+        const d = new Date(dateStr + 'T00:00:00');
+        const opts = { weekday: 'long', month: 'long', day: 'numeric' };
+        const label = d.toLocaleDateString('en-US', opts);
+        return dateStr === today ? `Today — ${label}` : label;
+    }
+
+    function shiftDay(n) {
+        const d = new Date(currentDate + 'T00:00:00');
+        d.setDate(d.getDate() + n);
+        setDate(localDateStr(d));
+    }
+
+    function goToday() {
+        setDate(localDateStr(new Date()));
+    }
+
+    function onDateChange(v) { setDate(v); }
+
+    function setDate(dateStr) {
+        currentDate = dateStr;
+        document.getElementById('date-picker').value = dateStr;
+        document.getElementById('heading-date').innerText = formatDisplay(dateStr);
+        buildWeekStrip();
+        loadSchedule();
+    }
+
+    // ── Week strip ──────────────────────────────────────────────────────────────
+    function buildWeekStrip() {
+        const strip  = document.getElementById('week-strip');
+        const today  = new Date(currentDate + 'T00:00:00');
+        const monday = new Date(today);
+        const dow    = (today.getDay() + 6) % 7;   // Mon=0
+        monday.setDate(today.getDate() - dow);
+
+        strip.innerHTML = '';
+        const days = ['M','T','W','T','F','S','S'];
+        for (let i = 0; i < 7; i++) {
+            const d  = new Date(monday); d.setDate(monday.getDate() + i);
+            const ds = localDateStr(d);
+            const active = ds === currentDate;
+            const cell   = document.createElement('div');
+            cell.className = 'day-cell' + (active ? ' active' : '');
+            cell.innerHTML = `<div class="day-name">${days[i]}</div>
+                              <div class="day-num">${d.getDate()}</div>
+                              <div class="day-dot hidden" id="dot-${ds}"></div>`;
+            cell.onclick = () => setDate(ds);
+            strip.appendChild(cell);
+        }
+    }
+
+    // ── Load data ───────────────────────────────────────────────────────────────
+    async function loadSchedule() {
+        try {
+            const resp = await fetch(`/api/doctor_schedule?doctor=${encodeURIComponent(DOCTOR_NAME)}&date=${currentDate}`);
+            allAppts = await resp.json();
+        } catch {
+            allAppts = [];
+        }
+        renderAppts();
+        updateKPIs();
+        renderSlotOverview();
+        markWeekDots();
+    }
+
+    // ── Render appointments ──────────────────────────────────────────────────────
+    function setFilter(f, el) {
+        currentFilter = f;
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        renderAppts();
+    }
+
+    function renderAppts() {
+        const list = document.getElementById('appt-list');
+        let data = allAppts;
+
+        if (currentFilter === 'Pending')   data = data.filter(a => a.status === 'Pending');
+        if (currentFilter === 'Approved')  data = data.filter(a => a.status === 'Approved');
+        if (currentFilter === 'Emergency') data = data.filter(a => a.appointment_type === 'Emergency');
+
+        // Sort by slot order
+        data = [...data].sort((a,b) => ALL_SLOTS.indexOf(a.appointment_time) - ALL_SLOTS.indexOf(b.appointment_time));
+
+        if (!data.length) {
+            const msgs = {
+                All:       { icon: '📅', msg: 'No appointments for this date.' },
+                Pending:   { icon: '⏳', msg: 'No pending appointments.' },
+                Approved:  { icon: '✅', msg: 'No approved appointments.' },
+                Emergency: { icon: '🚨', msg: 'No emergency appointments.' },
+            };
+            const { icon, msg } = msgs[currentFilter] || msgs.All;
+            list.innerHTML = `<div class="empty-msg"><div class="empty-icon">${icon}</div>${msg}</div>`;
+            return;
+        }
+
+        list.innerHTML = '';
+        data.forEach((a, i) => {
+            const isEmg = a.appointment_type === 'Emergency';
+            const isPending = a.status === 'Pending';
+            const canAct    = isPending;
+
+            const div = document.createElement('div');
+            div.className  = 'appt-row' + (isEmg ? ' emg' : '');
+            div.style.animationDelay = `${i * 0.05}s`;
+            div.innerHTML  = `
+                <div class="appt-time-col">
+                    <div class="appt-time">${a.appointment_time}</div>
+                    <div class="appt-slot-num">Slot ${ALL_SLOTS.indexOf(a.appointment_time)+1}</div>
+                </div>
+                <div class="appt-divider"></div>
+                <div class="appt-info">
+                    <div class="appt-patient">${a.patient_name}</div>
+                    <div class="appt-meta">
+                        <span class="appt-id">${a.id}</span>
+                        ${isEmg ? '<span class="emg-tag">EMERGENCY</span>' : ''}
+                        ${a.patient_email ? `<span class="patient-email">✉ ${a.patient_email}</span>` : ''}
+                    </div>
+                </div>
+                <span class="badge badge-${a.status}">${a.status.replace('_',' ')}</span>
+                ${canAct ? `
+                <div class="action-btns">
+                    <button class="abtn ok"  onclick="updateStatus('${a.id}','Approved')">✓ Approve</button>
+                    <button class="abtn ng"  onclick="updateStatus('${a.id}','Rejected')">✕ Reject</button>
+                </div>` : ''}`;
+            list.appendChild(div);
+        });
+    }
+
+    // ── KPIs ────────────────────────────────────────────────────────────────────
+    function updateKPIs() {
+        document.getElementById('kpi-total').innerText   = allAppts.length;
+        document.getElementById('kpi-pending').innerText = allAppts.filter(a=>a.status==='Pending').length;
+        document.getElementById('kpi-approved').innerText= allAppts.filter(a=>a.status==='Approved').length;
+        document.getElementById('kpi-emg').innerText     = allAppts.filter(a=>a.appointment_type==='Emergency').length;
+    }
+
+    // ── Slot overview bar chart ──────────────────────────────────────────────────
+    function renderSlotOverview() {
+        const el = document.getElementById('slot-overview');
+        const booked = allAppts.map(a => a.appointment_time);
+        const total  = ALL_SLOTS.length;
+
+        const colors  = { Approved:'#22c55e', Pending:'#f59e0b', Rejected:'#5b7099',
+                          Cancelled:'#5b7099', Emergency_Override:'#ef4444' };
+
+        el.innerHTML = ALL_SLOTS.map(slot => {
+            const appt = allAppts.find(a => a.appointment_time === slot);
+            const fill   = appt ? (colors[appt.status] || '#00b4a6') : 'rgba(0,0,0,0.07)';
+            const pct    = appt ? 100 : 0;
+            const label  = slot.replace(':00 ','');
+            return `<div class="slot-bar-row">
+                <span class="slot-bar-label">${label}</span>
+                <div class="slot-bar-track"><div class="slot-bar-fill" style="width:${pct}%;background:${fill};"></div></div>
+                <span class="slot-bar-count" style="color:${appt?fill:'var(--muted)'};">${appt?'1':''}</span>
+            </div>`;
+        }).join('');
+    }
+
+    // ── Week dot markers ─────────────────────────────────────────────────────────
+    async function markWeekDots() {
+        // Just mark the current date if it has appointments
+        const dot = document.getElementById(`dot-${currentDate}`);
+        if (dot) {
+            if (allAppts.length) dot.classList.remove('hidden');
+            else dot.classList.add('hidden');
+        }
+    }
+
+    // ── Status update ────────────────────────────────────────────────────────────
+    async function updateStatus(id, status) {
+        const resp = await fetch('/api/update_status', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ id, status })
+        });
+        if (resp.ok) {
+            showToast(`${id} → ${status}`, status === 'Approved' ? 'ok' : '');
+            loadSchedule();
+        } else {
+            showToast('Update failed', 'err');
+        }
+    }
+
+    // ── Logout ───────────────────────────────────────────────────────────────────
+    async function logout() {
+        await fetch('/logout', { method: 'POST' });
+        window.location.href = '/login';
+    }
+
+    // ── Toast ────────────────────────────────────────────────────────────────────
+    function showToast(msg, type='') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className   = 'show' + (type ? ` ${type}` : '');
+        setTimeout(() => { t.className = ''; }, 3800);
+    }
+
+    // Init heading
+    document.getElementById('heading-date').innerText = formatDisplay(currentDate);
+</script>
+</body>
+</html>

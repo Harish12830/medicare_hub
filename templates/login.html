@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare Hub — Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:  #0b1e3d; --navy2: #112958; --teal:  #00b4a6; --teal2: #00d4c4;
+            --text:  #0b1e3d; --muted: #5b7099; --red:   #ef4444; --card:  #ffffff;
+        }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--navy);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; position: relative;
+        }
+        .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.10; animation: drift 14s ease-in-out infinite; pointer-events: none; }
+        .blob-1 { width: 520px; height: 520px; background: var(--teal);  top: -160px; left: -120px; animation-delay: 0s; }
+        .blob-2 { width: 420px; height: 420px; background: #38bdf8;      bottom:-100px; right:-100px; animation-delay: 5s; }
+        .blob-3 { width: 280px; height: 280px; background: var(--teal2); top: 45%; left: 60%; animation-delay: 9s; }
+        @keyframes drift { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(28px,18px) scale(1.06)} }
+
+        .login-wrap {
+            position: relative; z-index: 10;
+            width: 100%; max-width: 420px; padding: 0 20px;
+            animation: fadeUp 0.55s ease both;
+        }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+        .login-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px; padding: 40px 36px 36px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+        }
+
+        .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+        .brand-logo {
+            width: 40px; height: 40px; background: var(--teal); border-radius: 11px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; box-shadow: 0 0 20px rgba(0,180,166,0.45); flex-shrink: 0;
+        }
+        .brand-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: white; }
+        .brand-sub  { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 1px; }
+
+        .tab-row {
+            display: flex; gap: 4px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 10px; padding: 4px;
+            margin-bottom: 28px;
+        }
+        .tab-btn {
+            flex: 1; padding: 9px; border: none; border-radius: 7px;
+            font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+            color: rgba(255,255,255,0.45); background: transparent;
+        }
+        .tab-btn.active { background: var(--teal); color: white; box-shadow: 0 4px 14px rgba(0,180,166,0.3); }
+
+        .panel { display: none; }
+        .panel.active { display: block; animation: fadeUp 0.3s ease both; }
+
+        .panel-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: white; margin-bottom: 4px; }
+        .panel-sub   { font-size: 13px; color: rgba(255,255,255,0.45); margin-bottom: 24px; }
+
+        .field { margin-bottom: 15px; }
+        .field label {
+            display: block; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.07em;
+            color: rgba(255,255,255,0.5); margin-bottom: 7px;
+        }
+        .field input {
+            width: 100%; padding: 12px 14px;
+            background: rgba(255,255,255,0.07);
+            border: 1.5px solid rgba(255,255,255,0.1);
+            border-radius: 10px; color: white; font-size: 14px;
+            font-family: 'DM Sans', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; outline: none;
+        }
+        .field input::placeholder { color: rgba(255,255,255,0.25); }
+        .field input:focus { border-color: var(--teal); background: rgba(0,180,166,0.08); box-shadow: 0 0 0 3px rgba(0,180,166,0.15); }
+        .field input.invalid { border-color: var(--red); box-shadow: 0 0 0 3px rgba(239,68,68,0.12); }
+
+        .strength-bar  { height: 3px; border-radius: 2px; margin-top: 7px; background: rgba(255,255,255,0.08); overflow: hidden; }
+        .strength-fill { height: 100%; border-radius: 2px; width: 0; transition: width 0.3s, background 0.3s; }
+        .hint { font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 5px; }
+
+        .banner { border-radius: 9px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; display: none; }
+        .banner.show { display: block; }
+        .banner.error   { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.25); border-left: 3px solid var(--red); color: #fca5a5; }
+
+        .btn-primary {
+            width: 100%; padding: 13px; background: var(--teal); color: white;
+            border: none; border-radius: 10px;
+            font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+            cursor: pointer; margin-top: 6px; transition: all 0.2s;
+            box-shadow: 0 4px 18px rgba(0,180,166,0.3);
+        }
+        .btn-primary:hover { background: var(--teal2); transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0,180,166,0.4); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+        @media(max-width:480px) { .login-card { padding: 28px 20px 24px; } .panel-title { font-size: 17px; } }
+    </style>
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="login-wrap">
+        <div class="login-card">
+
+            <div class="brand">
+                <div class="brand-logo">🏥</div>
+                <div>
+                    <div class="brand-name">MediCare Hub</div>
+                    <div class="brand-sub">Appointment Management System</div>
+                </div>
+            </div>
+
+            <div class="tab-row">
+                <button class="tab-btn active" onclick="switchTab('login')">Sign In</button>
+                <button class="tab-btn"        onclick="switchTab('register')">Register</button>
+            </div>
+
+            <!-- LOGIN -->
+            <div id="panel-login" class="panel active">
+                <div class="panel-title">Welcome back</div>
+                <div class="panel-sub">Sign in to access your dashboard</div>
+                <div id="login-error" class="banner error"></div>
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="email">
+                </div>
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" required autocomplete="current-password">
+                </div>
+                <button class="btn-primary" id="login-btn" onclick="handleLogin()">Sign In &rarr;</button>
+            </div>
+
+            <!-- REGISTER -->
+            <div id="panel-register" class="panel">
+                <div class="panel-title">Create account</div>
+                <div class="panel-sub">Register as a patient to book appointments</div>
+                <div id="register-error" class="banner error"></div>
+                <div class="field">
+                    <label>Full Name</label>
+                    <input type="text" id="reg-name" placeholder="Your full name" required autocomplete="name">
+                </div>
+                <div class="field">
+                    <label>Email Address</label>
+                    <input type="email" id="reg-email" placeholder="you@example.com" required autocomplete="email">
+                </div>
+                <div class="field">
+                    <label>Password</label>
+                    <input type="password" id="reg-password" placeholder="Min. 6 characters"
+                           required autocomplete="new-password" oninput="updateStrength(this.value)">
+                    <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+                    <div class="hint" id="strength-label">Enter a password</div>
+                </div>
+                <div class="field">
+                    <label>Confirm Password</label>
+                    <input type="password" id="reg-confirm" placeholder="Re-enter password" required autocomplete="new-password">
+                </div>
+                <button class="btn-primary" id="register-btn" onclick="handleRegister()">Create Account &rarr;</button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach((b, i) =>
+                b.classList.toggle('active', tab === 'login' ? i === 0 : i === 1)
+            );
+            document.getElementById('panel-login').classList.toggle('active', tab === 'login');
+            document.getElementById('panel-register').classList.toggle('active', tab === 'register');
+            clearBanners();
+        }
+
+        function clearBanners() {
+            document.querySelectorAll('.banner').forEach(b => { b.classList.remove('show'); b.textContent = ''; });
+        }
+
+        function showBanner(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.className = 'banner error show';
+        }
+
+        function updateStrength(val) {
+            const fill = document.getElementById('strength-fill');
+            const lbl  = document.getElementById('strength-label');
+            if (!val) { fill.style.width = '0'; lbl.textContent = 'Enter a password'; lbl.style.color = ''; return; }
+            let score = 0;
+            if (val.length >= 6)  score++;
+            if (val.length >= 10) score++;
+            if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+            const levels = [
+                { w: '25%',  bg: '#ef4444', t: 'Weak'   },
+                { w: '50%',  bg: '#f59e0b', t: 'Fair'   },
+                { w: '75%',  bg: '#38bdf8', t: 'Good'   },
+                { w: '100%', bg: '#22c55e', t: 'Strong' },
+            ];
+            const lvl = levels[Math.max(0, score - 1)];
+            fill.style.width = lvl.w; fill.style.background = lvl.bg;
+            lbl.textContent = lvl.t; lbl.style.color = lvl.bg;
+        }
+
+        async function handleLogin() {
+            const btn   = document.getElementById('login-btn');
+            const email = document.getElementById('login-email').value.trim();
+            const pass  = document.getElementById('login-password').value;
+            if (!email || !pass) { showBanner('login-error', 'Please fill in all fields.'); return; }
+            btn.disabled = true; btn.textContent = 'Signing in\u2026';
+            clearBanners();
+            const fd = new FormData();
+            fd.append('email', email); fd.append('password', pass);
+            try {
+                const res = await fetch('/login', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (data.success) { window.location.href = data.redirect; }
+                else { showBanner('login-error', 'Invalid email or password. Please try again.'); btn.disabled = false; btn.textContent = 'Sign In \u2192'; }
+            } catch { showBanner('login-error', 'Connection error. Please try again.'); btn.disabled = false; btn.textContent = 'Sign In \u2192'; }
+        }
+
+        async function handleRegister() {
+            const btn     = document.getElementById('register-btn');
+            const name    = document.getElementById('reg-name').value.trim();
+            const email   = document.getElementById('reg-email').value.trim();
+            const pass    = document.getElementById('reg-password').value;
+            const confirm = document.getElementById('reg-confirm').value;
+            clearBanners();
+            document.getElementById('reg-confirm').classList.remove('invalid');
+            if (!name || !email || !pass || !confirm) { showBanner('register-error', 'Please fill in all fields.'); return; }
+            if (pass.length < 6) { showBanner('register-error', 'Password must be at least 6 characters.'); return; }
+            if (pass !== confirm) {
+                showBanner('register-error', 'Passwords do not match.');
+                document.getElementById('reg-confirm').classList.add('invalid'); return;
+            }
+            btn.disabled = true; btn.textContent = 'Creating account\u2026';
+            const fd = new FormData();
+            fd.append('name', name); fd.append('email', email); fd.append('password', pass);
+            try {
+                const res = await fetch('/register', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (data.success) { window.location.href = data.redirect; }
+                else { showBanner('register-error', data.message || 'Registration failed. Try again.'); btn.disabled = false; btn.textContent = 'Create Account \u2192'; }
+            } catch { showBanner('register-error', 'Connection error. Please try again.'); btn.disabled = false; btn.textContent = 'Create Account \u2192'; }
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            if (document.getElementById('panel-login').classList.contains('active')) handleLogin();
+            else handleRegister();
+        });
+    </script>
+</body>
+</html>
