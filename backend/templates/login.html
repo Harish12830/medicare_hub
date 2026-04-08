@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MediCare Hub — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#1a56db;--font:'Plus Jakarta Sans',sans-serif;--navy:#0f172a}
+body{font-family:var(--font);min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 55%,#0c4a6e 100%);position:relative;overflow:hidden}
+body::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 20% 80%,rgba(26,86,219,.35) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(8,145,178,.25) 0%,transparent 55%)}
+.card{background:#fff;border-radius:20px;padding:40px 36px;width:480px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.22);position:relative;z-index:1;animation:up .4s cubic-bezier(.16,1,.3,1)}
+@keyframes up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+.brand-ico{width:48px;height:48px;background:var(--blue);border-radius:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(26,86,219,.15)}
+.brand-ico svg{width:28px;height:28px}
+.brand-name{font-size:24px;font-weight:700;color:#0d1b2a;letter-spacing:-.4px}
+h2{font-size:20px;font-weight:700;color:#0d1b2a;margin-bottom:5px}
+p.sub{font-size:13px;color:#5a7184;margin-bottom:24px}
+.rtabs{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:9px;margin-bottom:20px}
+.rtab{border:2px solid #e2e8f0;border-radius:12px;padding:16px 8px;text-align:center;cursor:pointer;transition:all .18s;background:#f7f9fc}
+.rtab:hover,.rtab.act{border-color:var(--blue);background:#e8f0fe}
+.rtab-ico{font-size:24px;margin-bottom:6px}
+.rtab-name{font-size:12px;font-weight:700;color:#0d1b2a}
+.rtab-sub{font-size:10px;color:#5a7184;margin-top:2px}
+.picker{display:none;margin-bottom:14px}
+.picker.show{display:block}
+.picker label{font-size:11px;font-weight:700;color:#5a7184;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px}
+.picker select{width:100%;padding:10px 13px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;font-family:inherit;outline:none;background:#f7f9fc;color:#0d1b2a;cursor:pointer;transition:border-color .15s}
+.picker select:focus{border-color:var(--blue);background:#fff}
+.cred-info{display:none;margin-bottom:14px;padding:9px 13px;background:#f0f6ff;border:1px solid #c7d9f8;border-radius:8px;font-size:12px;color:var(--blue)}
+.cred-info.show{display:block}
+.btn-enter{width:100%;padding:13px;background:var(--blue);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:all .18s}
+.btn-enter:hover{background:#1342b0;transform:translateY(-1px)}
+.btn-enter:active{transform:scale(.98)}
+.footer{text-align:center;margin-top:14px;font-size:12px;color:#9eb0c2}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <div class="brand-ico"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+    <div class="brand-name">MediCare Hub</div>
+  </div>
+  <h2>Sign In</h2>
+  <p class="sub">Select your role to continue</p>
+  <div class="rtabs">
+    <div class="rtab" onclick="selRole('admin',this)"><div class="rtab-ico">🛡️</div><div class="rtab-name">Admin</div><div class="rtab-sub">Management</div></div>
+    <div class="rtab" onclick="selRole('doctor',this)"><div class="rtab-ico">👨‍⚕️</div><div class="rtab-name">Doctor</div><div class="rtab-sub">Clinical</div></div>
+    <div class="rtab" onclick="selRole('nurse',this)"><div class="rtab-ico">👩‍⚕️</div><div class="rtab-name">Nurse</div><div class="rtab-sub">Care</div></div>
+    <div class="rtab" onclick="selRole('patient',this)"><div class="rtab-ico">🧑‍🦱</div><div class="rtab-name">Patient</div><div class="rtab-sub">Records</div></div>
+  </div>
+  <div class="picker" id="staff-picker">
+    <label>Select Staff Member</label>
+    <select id="staff-sel" onchange="updateStaffCred()"></select>
+  </div>
+  <div class="picker" id="pat-picker">
+    <label>Select Patient</label>
+    <select id="pat-sel" onchange="updatePatCred()"></select>
+  </div>
+  <div class="cred-info" id="cred-info"></div>
+  <button class="btn-enter" onclick="doLogin()">→ Enter</button>
+  <p class="footer">No credentials required · Click a role tile to begin</p>
+</div>
+
+{% raw %}
+<script>
+const API_BASE = '/api';
+
+async function apiGet(path) {
+  const res = await fetch(API_BASE + path);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+async function apiPost(path, body) {
+  const res = await fetch(API_BASE + path, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw new Error(data.detail || data.message || 'HTTP ' + res.status);
+  return data;
+}
+
+let _STAFF = [], _PATIENTS = [];
+let _role = '', _cu = null;
+
+// Load live data from the real FastAPI backend
+async function loadLiveData() {
+  try {
+    const [docs, nurses, patients] = await Promise.all([
+      apiGet('/auth/doctors'),
+      apiGet('/auth/nurses'),
+      apiGet('/auth/patients'),
+    ]);
+    _STAFF = [
+      ...docs.map(d => ({id:d.id, name:d.name, role:'Doctor', dept:d.dept||'', status:d.status})),
+      ...nurses.map(n => ({id:n.id, name:n.name, role:'Nurse',  dept:n.dept||'', status:n.status})),
+    ];
+    _PATIENTS = patients.map(p => ({
+      id: p.id,
+      fn: (p.name||'').split(' ')[0] || '',
+      ln: (p.name||'').split(' ').slice(1).join(' ') || '',
+      dx: p.dx || '',
+      status: p.status || 'admitted',
+    }));
+  } catch(e) {
+    console.warn('Could not load live data, using empty lists:', e.message);
+  }
+}
+
+function selRole(r, el) {
+  _role = r;
+  document.querySelectorAll('.rtab').forEach(t => t.classList.remove('act'));
+  el.classList.add('act');
+  document.getElementById('staff-picker').classList.remove('show');
+  document.getElementById('pat-picker').classList.remove('show');
+  document.getElementById('cred-info').classList.remove('show');
+  _cu = null;
+
+  if (r === 'admin') {
+    _cu = {id:'ADM001', name:'Admin', role:'admin', dept:'Administration'};
+    showCred('✓ Admin · Full hospital access');
+  } else if (r === 'doctor' || r === 'nurse') {
+    const roleLabel = r === 'doctor' ? 'Doctor' : 'Nurse';
+    const list = _STAFF.filter(s => s.role === roleLabel);
+    const sel = document.getElementById('staff-sel');
+    if (!list.length) { showCred('⚠ No ' + roleLabel + 's found. Ask admin to add staff first.'); return; }
+    sel.innerHTML = list.map(s => `<option value="${s.id}">${s.name} — ${s.dept || roleLabel}</option>`).join('');
+    document.getElementById('staff-picker').classList.add('show');
+    updateStaffCred();
+  } else if (r === 'patient') {
+    const pats = _PATIENTS;
+    const sel = document.getElementById('pat-sel');
+    if (!pats.length) { showCred('⚠ No patients found. Ask admin to admit a patient first.'); return; }
+    sel.innerHTML = pats.map(p => `<option value="${p.id}">${p.fn} ${p.ln} (${p.id}) — ${p.dx || p.status}</option>`).join('');
+    document.getElementById('pat-picker').classList.add('show');
+    updatePatCred();
+  }
+}
+
+function updateStaffCred() {
+  const id = document.getElementById('staff-sel').value;
+  const s = _STAFF.find(x => x.id === id); if (!s) return;
+  _cu = {id:s.id, name:s.name, role:_role, dept:s.dept||''};
+  showCred('✓ ' + s.name + ' · ' + s.dept + (s.status ? ' · ' + s.status : ''));
+}
+function updatePatCred() {
+  const id = document.getElementById('pat-sel').value;
+  const p = _PATIENTS.find(x => x.id === id); if (!p) return;
+  _cu = {id:p.id, name:p.fn + ' ' + p.ln, role:'patient', dept:'Patient'};
+  showCred('✓ ' + p.fn + ' ' + p.ln + ' (' + p.id + ')');
+}
+function showCred(txt) {
+  const el = document.getElementById('cred-info');
+  el.textContent = txt; el.classList.add('show');
+}
+
+async function doLogin() {
+  if (!_role) { alert('Please select a role first.'); return; }
+  if (!_cu)   { alert('Please select a staff member or patient.'); return; }
+
+  const btn = document.querySelector('.btn-enter');
+  if (btn) { btn.disabled = true; btn.textContent = 'Signing in…'; }
+
+  try {
+    let body = {role: _role};
+    if (_role === 'doctor' || _role === 'nurse') body.staff_id = _cu.id;
+    if (_role === 'patient') body.patient_id = _cu.id;
+
+    let token = '', name = _cu.name, dept = _cu.dept || '';
+
+    if (_role !== 'admin') {
+      const resp = await apiPost('/auth/login', body);
+      token = resp.token || '';
+      name  = resp.name  || _cu.name;
+      dept  = resp.dept  || _cu.dept || '';
+    } else {
+      // Admin has fixed token
+      const resp = await apiPost('/auth/login', body);
+      token = resp.token || '';
+      name  = resp.name  || 'Admin';
+    }
+
+    sessionStorage.setItem('mc_session', JSON.stringify({
+      token,
+      cu: {id:_cu.id, name, role:_role, dept},
+      cr: _role,
+    }));
+
+    const pages = {admin:'/admin', doctor:'/doctor', nurse:'/nurse', patient:'/patient'};
+    window.location.href = pages[_role];
+  } catch(e) {
+    if (btn) { btn.disabled = false; btn.textContent = '→ Enter'; }
+    alert('Login failed: ' + e.message);
+  }
+}
+
+// Boot: load live data
+loadLiveData();
+</script>
+{% endraw %}
+</body>
+</html>

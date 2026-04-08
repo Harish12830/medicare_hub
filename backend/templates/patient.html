@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MediCare Hub — Patient</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="/static/medicare_shared.js"></script>
+</head>
+<body style="display:flex;min-height:100vh">
+<aside class="sidebar">
+  <div class="sb-logo"><div class="sb-logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><div class="sb-logo-name">MediCare Hub</div><div class="sb-logo-ver">Patient Portal</div></div></div>
+  <div class="sb-role" id="sb-role"></div>
+  <nav class="sb-nav" id="sb-nav"></nav>
+  <div class="sb-footer"><div class="sb-user"><div class="sb-av" id="sb-av"></div><div><div class="sb-uname" id="sb-un"></div><div class="sb-urole" id="sb-ur"></div></div><button class="sb-out" onclick="clearSession();location.href='/login'">Exit</button></div></div>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="tb-left"><h1 id="ptitle">My Dashboard</h1><p id="psub"></p></div>
+    <div class="tb-right">
+      <div class="notif-btn" onclick="showNotifModal(CU,'patient',go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="ndot" id="ndot"></div></div>
+    </div>
+  </div>
+  <div class="content" id="ca"></div>
+</div>
+
+{% raw %}
+<script>
+const sess=getSession();
+if(!sess||sess.cr!=='patient'){location.href='/login';}
+const CU=sess.cu;
+window._curPage='p-dash';
+// Auto-refresh every 8 seconds for real-time med/diagnosis updates
+setInterval(()=>{
+  try{
+    const fresh=loadDB();if(!fresh)return;
+    PATIENTS.splice(0,PATIENTS.length,...fresh.PATIENTS);
+    STAFF.splice(0,STAFF.length,...fresh.STAFF);
+    NOTIFS.splice(0,NOTIFS.length,...(fresh.NOTIFS||[]));
+    refreshDot(CU,'patient');
+    const live=['p-rx','p-records','p-dash'];
+    if(live.includes(window._curPage)){const ms=document.getElementById('ms');if(ms)go(window._curPage);}
+  }catch(e){}
+},8000);
+
+const NAV=[
+  {pg:'p-dash',lbl:'My Dashboard',ico:'grid',sec:'Overview'},
+  {pg:'p-records',lbl:'Health Records',ico:'file',sec:'My Health'},
+  {pg:'p-rx',lbl:'Prescriptions',ico:'pill',sec:'My Health'},
+  {pg:'p-billing',lbl:'My Bill',ico:'bill',sec:'Finance'},
+  {pg:'p-msgs',lbl:'Messages',ico:'bell',sec:'Messages'},
+];
+buildSidebar(NAV,'patient',CU);
+
+function go(pg){
+  window._curPage=pg;markActiveNav(pg);
+  const titles={'p-dash':'My Dashboard','p-records':'Health Records','p-rx':'My Prescriptions','p-billing':'My Bill','p-msgs':'Messages'};
+  const subs={'p-dash':'Your hospital stay summary','p-records':'Your diagnoses and vitals history','p-rx':'Medications prescribed by your doctor','p-billing':'Your current bill and payment status','p-msgs':'Notifications from your care team'};
+  document.getElementById('ptitle').textContent=titles[pg]||pg;
+  document.getElementById('psub').textContent=subs[pg]||'';
+  const R={'p-dash':rDash,'p-records':rRecords,'p-rx':rRx,'p-billing':rBilling,'p-msgs':rMsgs};
+  document.getElementById('ca').innerHTML='<div id="ms" style="animation:fadeIn .2s ease"></div>';
+  if(R[pg])R[pg](document.getElementById('ms'));
+  refreshDot(CU,'patient');
+}
+
+function handleNClick(id,lk){const n=NOTIFS.find(x=>x.id===id);if(n)n.read=true;saveDB();refreshDot(CU,'patient');document.getElementById('__notif_modal')?.classList.remove('open');if(lk)go(lk);}
+
+function myData(){return PATIENTS.find(p=>p.id===CU.id);}
+
+// ── DASHBOARD ──
+function rDash(sec){
+  const p=myData();
+  if(!p){sec.innerHTML='<div class="card" style="padding:32px;text-align:center;color:var(--faint)">No patient record found for your account.</div>';return;}
+  const lv=p.vitals.length?p.vitals[p.vitals.length-1]:null;
+  const unread=NOTIFS.filter(n=>(n.to===CU.id||n.toRole==='patient')&&!n.read).length;
+  sec.innerHTML=`
+  <!-- Profile Card -->
+  <div class="card mb4" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;overflow:visible">
+    <div style="padding:22px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+      <div style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.15);border:3px solid rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0">${p.init}</div>
+      <div style="flex:1">
+        <div style="font-size:20px;font-weight:700;margin-bottom:4px">${p.fn} ${p.ln}</div>
+        <div style="display:flex;gap:14px;font-size:12px;color:rgba(255,255,255,.65);flex-wrap:wrap">
+          <span>ID: ${p.id}</span><span>Age: ${p.age}</span><span>Blood: ${p.blood}</span><span>Dr. ${dName(p.doc)}</span>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:7px;flex-wrap:wrap">
+          <span class="badge ${p.status==='admitted'?'b-blue':'b-gray'}">${p.status}</span>
+          <span class="badge b-${p.sev}">${p.sev}</span>
+          ${p.waitingBed?'<span style="background:var(--amber-lt);color:var(--amber);font-size:11px;padding:2px 9px;border-radius:99px">⏳ Awaiting Bed</span>':''}
+        </div>
+      </div>
+      <div style="text-align:right;font-size:12px;color:rgba(255,255,255,.55)">
+        <div>Ward/Bed</div>
+        <div style="font-size:20px;font-weight:700;color:#fff;margin-top:2px">${p.ward}/${p.bed}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div>
+      <!-- Latest Vitals -->
+      ${lv?`<div class="card mb4">
+        <div class="card-head"><span class="card-title">Latest Vitals</span><span style="font-size:12px;color:var(--faint)">${lv.time}</span></div>
+        <div style="padding:14px 16px">
+          <div class="vital-4">
+            <div class="vbox"><div class="vval" style="color:${parseInt(lv.hr)>100||parseInt(lv.hr)<60?'var(--red)':'var(--blue)'}">${lv.bp}</div><div class="vlbl">Blood Pressure</div></div>
+            <div class="vbox"><div class="vval" style="color:${parseInt(lv.hr)>100||parseInt(lv.hr)<60?'var(--red)':'var(--text)'}">${lv.hr}</div><div class="vlbl">Heart Rate</div></div>
+            <div class="vbox"><div class="vval" style="color:${parseInt(lv.spo2)<94?'var(--red)':'var(--green)'}">${lv.spo2}%</div><div class="vlbl">Oxygen Sat.</div></div>
+            <div class="vbox"><div class="vval" style="color:${parseFloat(lv.temp)>38.5?'var(--red)':'var(--text)'}">${lv.temp}°C</div><div class="vlbl">Temperature</div></div>
+          </div>
+          ${lv.nt?`<div style="margin-top:10px;font-size:12px;color:var(--muted);background:var(--surface2);border-radius:var(--r);padding:8px 11px">Nurse's note: ${lv.nt}</div>`:''}
+        </div>
+      </div>`:'<div class="card mb4"><div style="padding:20px;text-align:center;color:var(--faint);font-size:13px">No vitals recorded yet</div></div>'}
+
+      <!-- Medications -->
+      <div class="card">
+        <div class="card-head"><span class="card-title">Current Medications</span><button class="btn btn-xs" onclick="go('p-rx')">View All →</button></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:11px;color:var(--muted)">
+          <span>Live medication tracker</span><span class="live-badge">LIVE</span>
+        </div>
+        <table><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Status</th></tr></thead>
+        <tbody>${p.rx.length?p.rx.map(r=>`<tr style="background:${r.given?'#f0fff4':'#fff'}"><td><strong>${r.med}</strong></td><td>${r.dos}</td><td>${r.freq}</td><td><span class="badge ${r.given?'b-green':'b-amber'}">${r.given?'✅ Given':'⏳ Pending'}</span></td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;padding:16px;color:var(--faint)">No medications yet</td></tr>'}</tbody></table>
+      </div>
+    </div>
+    <div>
+      <!-- Current Diagnosis -->
+      ${p.diagnoses.length?`<div class="card mb4">
+        <div class="card-head"><span class="card-title">My Diagnosis</span></div>
+        <div style="padding:14px 16px">
+          ${p.diagnoses.slice().reverse().slice(0,1).map(d=>`
+          <div style="margin-bottom:11px"><div style="font-size:15px;font-weight:700;margin-bottom:5px">${d.dx}</div><span class="badge b-${d.sev}" style="margin-bottom:8px">${d.sev}</span>${d.plan?`<div style="font-size:12px;color:var(--muted);margin-top:8px;background:var(--surface2);border-radius:var(--r);padding:8px 11px"><strong>Treatment:</strong> ${d.plan}</div>`:''}${d.labs?`<div style="margin-top:7px;font-size:12px;color:var(--teal)">Labs ordered: ${d.labs}</div>`:''}${d.fu?`<div style="margin-top:7px;font-size:12px;color:var(--blue)">Follow-up: ${d.fu}</div>`:''}
+          <div style="margin-top:8px;font-size:11px;color:var(--faint)">By Dr. ${d.doc} — ${d.date}</div></div>`).join('')}
+          <button class="btn btn-sm" onclick="go('p-records')">Full History →</button>
+        </div>
+      </div>`:'<div class="card mb4"><div style="padding:16px;text-align:center;color:var(--faint);font-size:13px">No diagnosis recorded yet</div></div>'}
+
+      <!-- Billing -->
+      <div class="card mb4">
+        <div class="card-head"><span class="card-title">Bill Status</span><button class="btn btn-xs" onclick="go('p-billing')">View →</button></div>
+        <div style="padding:14px 16px">
+          ${p.billing?`<div style="background:${p.billing.status==='Settled'?'var(--green-lt)':'var(--amber-lt)'};border-radius:var(--r);padding:11px 13px">
+            <div style="font-size:20px;font-weight:700;font-family:var(--mono);color:${p.billing.status==='Settled'?'var(--green)':'var(--amber)'};margin-bottom:4px">₹${p.billing.net.toLocaleString()}</div>
+            <div style="font-size:12px;color:var(--muted)">Total: ₹${p.billing.total.toLocaleString()}${p.billing.covered?' | Insurance: −₹'+p.billing.covered.toLocaleString():''}</div>
+            <span class="badge ${p.billing.status==='Settled'?'b-green':'b-amber'}" style="margin-top:6px">${p.billing.status}</span>
+          </div>`:'<div style="color:var(--muted);font-size:13px">Bill not generated yet</div>'}
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div class="card">
+        <div class="card-head"><span class="card-title">Messages</span>${unread?`<span class="badge b-red">${unread} new</span>`:''}
+          <button class="btn btn-xs" onclick="go('p-msgs')">View All →</button></div>
+        <div style="max-height:160px;overflow-y:auto">
+          ${NOTIFS.filter(n=>n.to===CU.id||n.toRole==='patient').slice().reverse().slice(0,4).map(n=>`<div class="ni ${!n.read?'unread':''}"><div class="ni-ico" style="background:var(--blue-lt)">${svg('bell','#1a56db')}</div><div class="ni-body"><div class="ni-title">${n.title}</div><div class="ni-text">${n.body.substring(0,60)}...</div><div class="ni-meta">${n.time}</div></div></div>`).join('')||'<div style="padding:16px;text-align:center;color:var(--faint);font-size:13px">No messages</div>'}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── HEALTH RECORDS ──
+function rRecords(sec){
+  const p=myData();if(!p){sec.innerHTML='<div class="card" style="padding:24px;color:var(--faint)">No record found.</div>';return;}
+  sec.innerHTML=`
+  <div class="g2e">
+    <!-- Diagnosis history -->
+    <div class="card">
+      <div class="card-head"><span class="card-title">Diagnosis History (${p.diagnoses.length})</span></div>
+      ${p.diagnoses.length?p.diagnoses.slice().reverse().map(d=>`
+      <div style="padding:13px 15px;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px">
+          <div style="font-size:14px;font-weight:700">${d.dx}</div>
+          <span class="badge b-${d.sev}">${d.sev}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:5px">By Dr. ${d.doc} — ${d.date}</div>
+        ${d.notes?`<div style="font-size:12px;margin-bottom:4px"><strong>Notes:</strong> ${d.notes}</div>`:''}
+        ${d.plan?`<div style="font-size:12px;background:var(--blue-lt);border-radius:5px;padding:6px 9px;margin-top:5px"><strong>Treatment Plan:</strong> ${d.plan}</div>`:''}
+        ${d.labs?`<div style="margin-top:5px"><span class="badge b-teal">Labs: ${d.labs}</span></div>`:''}
+        ${d.fu?`<div style="font-size:12px;color:var(--blue);margin-top:4px">Follow-up: ${d.fu}</div>`:''}
+      </div>`).join(''):'<div style="padding:24px;text-align:center;color:var(--faint);font-size:13px">No diagnoses recorded</div>'}
+    </div>
+
+    <!-- Vitals history -->
+    <div class="card">
+      <div class="card-head"><span class="card-title">Vitals History (${p.vitals.length})</span></div>
+      ${p.vitals.length?p.vitals.slice().reverse().map(v=>`
+      <div style="padding:12px 14px;border-bottom:1px solid var(--border)">
+        <div style="font-size:11px;color:var(--faint);margin-bottom:6px">${v.time} — ${v.nurse||'Nurse'}</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">
+          <div style="background:var(--surface2);border-radius:6px;padding:7px;text-align:center"><div style="font-size:13px;font-weight:700">${v.bp}</div><div style="font-size:10px;color:var(--muted)">BP</div></div>
+          <div style="background:${parseInt(v.hr)>100||parseInt(v.hr)<60?'var(--red-lt)':'var(--surface2)'};border-radius:6px;padding:7px;text-align:center"><div style="font-size:13px;font-weight:700;color:${parseInt(v.hr)>100||parseInt(v.hr)<60?'var(--red)':'var(--text)'}">${v.hr}</div><div style="font-size:10px;color:var(--muted)">HR</div></div>
+          <div style="background:${parseInt(v.spo2)<94?'var(--red-lt)':'var(--green-lt)'};border-radius:6px;padding:7px;text-align:center"><div style="font-size:13px;font-weight:700;color:${parseInt(v.spo2)<94?'var(--red)':'var(--green)'}">${v.spo2}%</div><div style="font-size:10px;color:var(--muted)">SpO₂</div></div>
+          <div style="background:${parseFloat(v.temp)>38.5?'var(--red-lt)':'var(--surface2)'};border-radius:6px;padding:7px;text-align:center"><div style="font-size:13px;font-weight:700;color:${parseFloat(v.temp)>38.5?'var(--red)':'var(--text)'}">${v.temp}°C</div><div style="font-size:10px;color:var(--muted)">Temp</div></div>
+        </div>
+        ${v.nt?`<div style="margin-top:6px;font-size:12px;color:var(--muted)">Note: ${v.nt}</div>`:''}
+      </div>`).join(''):'<div style="padding:24px;text-align:center;color:var(--faint);font-size:13px">No vitals recorded</div>'}
+    </div>
+  </div>`;
+}
+
+// ── PRESCRIPTIONS (Real-Time) ──
+function rRx(sec){
+  const p=myData();if(!p){sec.innerHTML='<div class="card" style="padding:24px;color:var(--faint)">No record found.</div>';return;}
+  const pending=p.rx.filter(r=>!r.given).length;const given=p.rx.filter(r=>r.given).length;
+  sec.innerHTML=`<div class="card">
+    <div class="card-head">
+      <span class="card-title">My Medications (${p.rx.length})</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${pending?`<span class="badge b-amber">${pending} Pending</span>`:''}
+        ${given?`<span class="badge b-green">${given} Given</span>`:''}
+        <span class="live-badge">LIVE</span>
+      </div>
+    </div>
+    ${p.rx.length?`
+    <div style="padding:9px 15px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)">
+      ℹ️ This page refreshes every 8 seconds — medications update in real time as your nurse administers them.
+    </div>
+    ${p.rx.map(r=>`
+    <div style="padding:15px 17px;border-bottom:1px solid var(--border);background:${r.given?'linear-gradient(to right,#f0fff4,#fff)':'#fff'}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="font-size:15px;font-weight:700">${r.med}</div>
+            <span class="badge b-blue">${r.dos}</span>
+            ${r.given?'<span class="badge b-green">✅ Administered</span>':'<span class="badge b-amber">⏳ Pending</span>'}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;margin-bottom:8px">
+            <div><span style="color:var(--muted);display:block;font-size:10px">Route</span><strong>${r.route||'Oral'}</strong></div>
+            <div><span style="color:var(--muted);display:block;font-size:10px">Frequency</span><strong>${r.freq}</strong></div>
+            <div><span style="color:var(--muted);display:block;font-size:10px">Duration</span><strong>${r.dur}</strong></div>
+          </div>
+          ${r.nt?`<div style="font-size:12px;background:var(--amber-lt);border-radius:5px;padding:6px 9px;color:var(--amber);margin-bottom:7px"><strong>Doctor's note:</strong> ${r.nt}</div>`:''}
+          <div style="font-size:11px;color:var(--faint)">Prescribed: ${r.date}</div>
+          ${r.given?`
+          <div style="margin-top:9px;padding:10px 13px;background:var(--green-lt);border-radius:var(--r);border:1px solid #86efac">
+            <div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:5px">✅ Medication Administered</div>
+            <div style="font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:5px">
+              <span style="color:var(--muted)">Given at:</span><strong>${r.givenAt||'—'}</strong>
+              <span style="color:var(--muted)">Given by:</span><strong>${r.givenBy||'—'}</strong>
+            </div>
+            ${r.adminNote?`<div style="font-size:12px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid #86efac">Nurse's observation: ${r.adminNote}</div>`:''}
+          </div>`:''}
+        </div>
+      </div>
+    </div>`).join('')}`
+    :'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No prescriptions yet. Your doctor will add medications after diagnosis.</div>'}
+  </div>`;
+}
+
+// ── BILLING ──
+function rBilling(sec){
+  const p=myData();if(!p){sec.innerHTML='<div class="card" style="padding:24px;color:var(--faint)">No record found.</div>';return;}
+  if(!p.billing){
+    sec.innerHTML=`<div class="card" style="text-align:center;padding:40px 24px">
+      <div style="font-size:40px;margin-bottom:14px">🧾</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:7px">No Bill Generated Yet</div>
+      <div style="font-size:13px;color:var(--muted)">Your billing details will appear here once admin generates your bill.</div>
+    </div>`;return;
+  }
+  const b=p.billing;
+  sec.innerHTML=`
+  <div class="g2e">
+    <div class="card">
+      <div class="card-head"><span class="card-title">Bill Details</span><span class="badge ${b.status==='Settled'?'b-green':'b-amber'}">${b.status}</span></div>
+      <div style="padding:16px">
+        <!-- Amount -->
+        <div style="background:${b.status==='Settled'?'linear-gradient(135deg,var(--green),#166534)':'linear-gradient(135deg,var(--amber),#92400e)'};border-radius:var(--r-lg);padding:18px 20px;color:#fff;margin-bottom:16px;text-align:center">
+          <div style="font-size:13px;opacity:.8;margin-bottom:5px">${b.status==='Settled'?'Total Paid':'Amount Due'}</div>
+          <div style="font-size:34px;font-weight:700;font-family:var(--mono)">₹${b.net.toLocaleString()}</div>
+          ${b.covered?`<div style="font-size:12px;opacity:.75;margin-top:5px">Insurance saved you ₹${b.covered.toLocaleString()}</div>`:''}
+        </div>
+
+        <!-- Breakdown -->
+        <div style="margin-bottom:14px">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Breakdown</div>
+          <div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--border)"><span>Subtotal</span><span style="font-family:var(--mono)">₹${b.total.toLocaleString()}</span></div>
+          ${b.covered?`<div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--border);color:var(--green)"><span>Insurance (${b.ins})</span><span style="font-family:var(--mono)">−₹${b.covered.toLocaleString()}</span></div>`:''}
+          <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:700;padding:8px 0"><span>Net Amount</span><span style="font-family:var(--mono)">₹${b.net.toLocaleString()}</span></div>
+        </div>
+
+        <!-- Details -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+          <div style="background:var(--surface2);border-radius:var(--r);padding:9px 11px"><span style="color:var(--muted);display:block;margin-bottom:2px">Payment Method</span><strong>${b.payMethod}</strong></div>
+          <div style="background:var(--surface2);border-radius:var(--r);padding:9px 11px"><span style="color:var(--muted);display:block;margin-bottom:2px">Bill Date</span><strong>${b.date}</strong></div>
+          <div style="background:var(--surface2);border-radius:var(--r);padding:9px 11px"><span style="color:var(--muted);display:block;margin-bottom:2px">Insurance</span><strong>${b.ins}</strong></div>
+          <div style="background:var(--surface2);border-radius:var(--r);padding:9px 11px"><span style="color:var(--muted);display:block;margin-bottom:2px">Status</span><span class="badge ${b.status==='Settled'?'b-green':'b-amber'}">${b.status}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Itemised Charges</span></div>
+      ${b.items&&b.items.length?`<div style="padding:14px 16px">${b.items.map(it=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${it.name}</span><span style="font-family:var(--mono);font-weight:600">₹${it.amt.toLocaleString()}</span></div>`).join('')}
+      <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:14px;font-weight:700"><span>Total</span><span style="font-family:var(--mono)">₹${b.total.toLocaleString()}</span></div></div>`
+      :'<div style="padding:24px;text-align:center;color:var(--faint);font-size:13px">Itemised list not available</div>'}
+      ${b.status==='Settled'?`<div style="padding:14px 16px;border-top:1px solid var(--border);background:var(--green-lt)">
+        <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:4px">✅ Payment Confirmed</div>
+        <div style="font-size:12px;color:var(--muted)">Thank you for choosing MediCare Hub. Your bill has been fully settled on ${b.date}.</div>
+      </div>`:`<div style="padding:14px 16px;border-top:1px solid var(--border);background:var(--amber-lt)">
+        <div style="font-size:12px;color:var(--amber)">⏳ Payment pending. Please contact the billing desk to settle your bill.</div>
+      </div>`}
+    </div>
+  </div>`;
+}
+
+// ── MESSAGES ──
+function rMsgs(sec){
+  const msgs=NOTIFS.filter(n=>n.to===CU.id||n.toRole==='patient'||n.toRole==='all');
+  sec.innerHTML=`<div class="card">
+    <div class="card-head"><span class="card-title">All Messages (${msgs.length})</span></div>
+    ${msgs.length?msgs.slice().reverse().map(n=>`<div class="ni ${!n.read?'unread':''}" onclick="handleNClick('${n.id}','')">
+      ${!n.read?'<div class="ni-unread-dot"></div>':''}
+      <div class="ni-ico" style="background:${n.pri==='High'||n.pri==='Urgent'?'var(--amber-lt)':'var(--blue-lt)'}">
+        ${svg('bell',n.pri==='High'||n.pri==='Urgent'?'#b45309':'#1a56db')}
+      </div>
+      <div class="ni-body">
+        <div class="ni-title">${n.title}${!n.read?'<span class="badge b-blue" style="margin-left:6px;font-size:10px">NEW</span>':''}</div>
+        <div class="ni-text" style="white-space:pre-line">${n.body}</div>
+        <div class="ni-meta">From: ${n.fn} | ${n.time}</div>
+      </div>
+    </div>`).join(''):'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No messages from your care team yet</div>'}
+  </div>`;
+}
+
+window.__dataReady.then(()=>go('p-dash'));
+</script>
+{% endraw %}
+</body>
+</html>

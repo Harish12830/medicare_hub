@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MediCare Hub — Doctor</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="/static/medicare_shared.js"></script>
+</head>
+<body style="display:flex;min-height:100vh">
+<aside class="sidebar">
+  <div class="sb-logo"><div class="sb-logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><div class="sb-logo-name">MediCare Hub</div><div class="sb-logo-ver">Doctor Portal</div></div></div>
+  <div class="sb-role" id="sb-role"></div>
+  <nav class="sb-nav" id="sb-nav"></nav>
+  <div class="sb-footer"><div class="sb-user"><div class="sb-av" id="sb-av"></div><div><div class="sb-uname" id="sb-un"></div><div class="sb-urole" id="sb-ur"></div></div><button class="sb-out" onclick="clearSession();location.href='/login'">Exit</button></div></div>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="tb-left"><h1 id="ptitle">Dashboard</h1><p id="psub"></p></div>
+    <div class="tb-right">
+      <div class="notif-btn" onclick="showNotifModal(CU,'doctor',go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="ndot" id="ndot"></div></div>
+    </div>
+  </div>
+  <div class="content" id="ca"></div>
+</div>
+
+<!-- MODAL: Diagnose -->
+<div class="mbg" id="m-dx">
+  <div class="modal modal-xl">
+    <div class="mhead"><h3 id="dx-title">Diagnose Patient</h3><button class="mclose" onclick="CM('m-dx')">×</button></div>
+    <div class="mbody">
+      <div id="dx-info" style="margin-bottom:15px"></div>
+      <div class="form-row c2"><div class="mfg"><label>Confirmed Diagnosis *</label><input id="dx-diag"/></div><div class="mfg"><label>Severity</label><select id="dx-sev"><option value="critical">Critical</option><option value="moderate" selected>Moderate</option><option value="stable">Stable</option></select></div></div>
+      <div class="form-row c2"><div class="mfg"><label>Clinical Notes</label><textarea id="dx-notes"></textarea></div><div class="mfg"><label>Treatment Plan</label><textarea id="dx-plan"></textarea></div></div>
+      <div class="form-row c2"><div class="mfg"><label>Lab Tests Ordered</label><input id="dx-labs"/></div><div class="mfg"><label>Follow-up Date</label><input type="date" id="dx-fu"/></div></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:13px 0"/>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="font-size:13px;font-weight:700">Prescriptions</div><button class="btn btn-sm" onclick="addRxRow()">+ Add Medicine</button></div>
+      <div id="rx-list"></div>
+    </div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-dx')">Cancel</button><button class="btn btn-teal" onclick="saveDx()">Save & Send to Nurse</button></div>
+  </div>
+</div>
+
+{% raw %}
+<script>
+const sess=getSession();
+if(!sess||sess.cr!=='doctor'){location.href='/login';}
+const CU=sess.cu;
+window._curPage='d-dash';
+// Refresh CU from live STAFF (supports newly-added doctors)
+if(typeof getStaffById==='function'){const _s=getStaffById(CU.id);if(_s){CU.name=_s.name;CU.dept=_s.dept||'';}}  
+
+const NAV=[
+  {pg:'d-dash',lbl:'Dashboard',ico:'grid',sec:'Overview'},
+  {pg:'d-patients',lbl:'My Patients',ico:'users',sec:'Clinical'},
+  {pg:'d-diagnose',lbl:'Diagnose & Treat',ico:'steth',sec:'Clinical'},
+  {pg:'d-rx',lbl:'Prescriptions',ico:'pill',sec:'Clinical'},
+  {pg:'d-vitals',lbl:'Vitals Reports',ico:'heart',sec:'Reports'},
+  {pg:'d-inbox',lbl:'Inbox',ico:'bell',sec:'Messages'},
+];
+buildSidebar(NAV,'doctor',CU);
+
+function OM(id){document.getElementById(id)?.classList.add('open');}
+function CM(id){document.getElementById(id)?.classList.remove('open');}
+document.querySelectorAll('.mbg').forEach(b=>b.addEventListener('click',e=>{if(e.target===b)b.classList.remove('open');}));
+
+const TITLES={'d-dash':'Dashboard','d-patients':'My Patients','d-diagnose':'Diagnose & Treat','d-rx':'Prescriptions','d-vitals':'Vitals Reports','d-inbox':'Inbox'};
+const SUBS={'d-dash':'Your patient summary for today','d-patients':'Patients under your care','d-diagnose':'Select a patient and create diagnosis + prescriptions','d-rx':'All prescriptions you have issued','d-vitals':'Vitals submitted by nurses for your patients','d-inbox':'Messages and alerts'};
+
+function go(pg){
+  window._curPage=pg;markActiveNav(pg);
+  document.getElementById('ptitle').textContent=TITLES[pg]||pg;
+  document.getElementById('psub').textContent=SUBS[pg]||'';
+  const R={'d-dash':rDash,'d-patients':rPats,'d-diagnose':rDx,'d-rx':rRx,'d-vitals':rVit,'d-inbox':rInbox};
+  document.getElementById('ca').innerHTML='<div id="ms" style="animation:fadeIn .2s ease"></div>';
+  if(R[pg])R[pg](document.getElementById('ms'));
+  refreshDot(CU,'doctor');
+}
+
+function handleNClick(id,lk){const n=NOTIFS.find(x=>x.id===id);if(n)n.read=true;saveDB();refreshDot(CU,'doctor');document.getElementById('__notif_modal')?.classList.remove('open');if(lk)go(lk);}
+
+function myPats(){return PATIENTS.filter(p=>p.doc===CU.id&&p.status==='admitted');}
+let docFilter='mine';
+
+// ── DASHBOARD ──
+function rDash(sec){
+  const pts=myPats();const crit=pts.filter(p=>p.sev==='critical');
+  const unread=NOTIFS.filter(n=>(n.to===CU.id||n.toRole==='doctor')&&!n.read);
+  sec.innerHTML=`
+  <div class="stat-grid">
+    <div class="stat-card sc-blue" onclick="docFilter='mine';go('d-patients')">
+      <div class="sc-icon" style="background:#e8f0fe">${svg('users','#1a56db')}</div>
+      <div class="sc-val" style="color:#1a56db">${pts.length}</div>
+      <div class="sc-label">My Patients</div><div class="sc-sub" style="color:#1a56db">Click to view all</div>
+    </div>
+    <div class="stat-card sc-red" onclick="docFilter='critical';go('d-patients')">
+      <div class="sc-icon" style="background:#fee2e2">${svg('alert','#dc2626')}</div>
+      <div class="sc-val" style="color:#dc2626">${crit.length}</div>
+      <div class="sc-label">Critical Cases</div><div class="sc-sub" style="color:#dc2626">Click to view critical</div>
+    </div>
+    <div class="stat-card sc-blue" onclick="go('d-vitals')">
+      <div class="sc-icon" style="background:#e0f7fa">${svg('heart','#0891b2')}</div>
+      <div class="sc-val" style="color:#0891b2">${pts.reduce((s,p)=>s+p.vitals.length,0)}</div>
+      <div class="sc-label">Vitals Received</div><div class="sc-sub" style="color:#0891b2">Click → Vitals Reports</div>
+    </div>
+    <div class="stat-card sc-amber" onclick="go('d-inbox')">
+      <div class="sc-icon" style="background:#fef3c7">${svg('bell','#b45309')}</div>
+      <div class="sc-val" style="color:#b45309">${unread.length}</div>
+      <div class="sc-label">Unread Messages</div><div class="sc-sub" style="color:#b45309">Click → Inbox</div>
+    </div>
+  </div>
+  <div class="g2">
+    <div>
+      <div class="card mb4">
+        <div class="card-head"><span class="card-title">My Patients Overview</span></div>
+        <table><thead><tr><th>Patient</th><th>Severity</th><th>Diagnosis</th><th>Rx</th><th>Last Vitals</th><th>Action</th></tr></thead>
+        <tbody>${pts.map(p=>`<tr><td>${pCell(p)}</td><td><span class="badge b-${p.sev}">${p.sev}</span></td><td style="font-size:12px">${p.dx}</td><td><span class="badge b-blue">${p.rx.length}</span></td><td style="font-size:12px">${p.vitals.length?p.vitals[p.vitals.length-1].time:'None'}</td><td><button class="btn btn-xs btn-primary" onclick="openDx('${p.id}')">Diagnose</button></td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--faint)">No patients assigned</td></tr>'}</tbody></table>
+      </div>
+    </div>
+    <div>
+      <div class="card mb4">
+        <div class="card-head"><span class="card-title">Latest Vitals from Nurses</span><button class="btn btn-xs" onclick="go('d-vitals')">View All →</button></div>
+        <div style="max-height:200px;overflow-y:auto">${pts.flatMap(p=>p.vitals.map(v=>({...v,pn:p.fn+' '+p.ln}))).sort((a,b)=>b.ts-a.ts).slice(0,5).map(v=>`<div class="act-item"><div class="act-dot" style="background:#0891b2"></div><div><div class="act-text"><strong>${v.pn}</strong> — BP:${v.bp}, SpO₂:${v.spo2}%</div><div class="act-time">${v.time}</div></div></div>`).join('')||'<div style="padding:16px;text-align:center;color:var(--faint);font-size:13px">No vitals yet</div>'}</div>
+      </div>
+      <div class="card mb4">
+        <div class="card-head"><span class="card-title">Unread Messages</span><span class="badge b-amber">${unread.length}</span></div>
+        <div style="max-height:150px;overflow-y:auto">${unread.slice(0,3).map(n=>`<div class="ni unread" onclick="handleNClick('${n.id}','${n.linkTo||''}');this.classList.remove('unread')"><div class="ni-unread-dot"></div><div class="ni-body"><div class="ni-title">${n.title}</div><div class="ni-text">${n.body.substring(0,60)}...</div></div></div>`).join('')||'<div style="padding:14px;text-align:center;color:var(--faint);font-size:13px">No unread messages</div>'}</div>
+      </div>
+      <div class="card" style="cursor:pointer;background:linear-gradient(135deg,#1a56db,#0891b2)" onclick="go('d-diagnose')">
+        <div style="padding:16px 18px;display:flex;align-items:center;gap:13px">
+          <div style="width:42px;height:42px;background:rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🩺</div>
+          <div><div style="font-size:14px;font-weight:700;color:#fff">Diagnose & Treat</div><div style="font-size:12px;color:rgba(255,255,255,.7);margin-top:2px">Open diagnosis form for a patient</div></div>
+          <div style="margin-left:auto;color:rgba(255,255,255,.6);font-size:20px">→</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── MY PATIENTS ──
+function rPats(sec){
+  let pts=PATIENTS.filter(p=>p.status==='admitted');
+  if(docFilter==='mine') pts=pts.filter(p=>p.doc===CU.id);
+  else if(docFilter==='critical') pts=pts.filter(p=>p.sev==='critical');
+  else if(docFilter==='moderate') pts=pts.filter(p=>p.sev==='moderate');
+  else if(docFilter==='stable') pts=pts.filter(p=>p.sev==='stable');
+  sec.innerHTML=`<div class="card">
+    <div class="card-head"><span class="card-title">Patients</span></div>
+    <div class="filter-bar">
+      <input placeholder="Search name, ward..." oninput="fPats(this)" style="flex:1;padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;outline:none;background:var(--surface2)"/>
+      <select onchange="fByDoc(this)" style="padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-family:var(--font);background:var(--surface2);outline:none">
+        <option value="">All Doctors</option>
+        ${getDoctors().map(d=>`<option value="${d.id}" ${d.id===CU.id?'selected':''}>${d.name}</option>`).join('')}
+      </select>
+      <span class="filter-pill fp-admitted ${docFilter==='mine'?'active':''}" onclick="setDF('mine',this)">Mine</span>
+      <span class="filter-pill fp-all ${docFilter==='all'?'active':''}" onclick="setDF('all',this)">All</span>
+      <span class="filter-pill fp-critical ${docFilter==='critical'?'active':''}" onclick="setDF('critical',this)">Critical</span>
+      <span class="filter-pill fp-moderate ${docFilter==='moderate'?'active':''}" onclick="setDF('moderate',this)">Moderate</span>
+      <span class="filter-pill fp-stable ${docFilter==='stable'?'active':''}" onclick="setDF('stable',this)">Stable</span>
+    </div>
+    <div style="overflow-x:auto"><table id="dpt">
+      <thead><tr><th onclick="sT(this,0)">Name</th><th onclick="sT(this,1)">Severity</th><th onclick="sT(this,2)">Ward</th><th onclick="sT(this,3)">Diagnosis</th><th onclick="sT(this,4)">Doctor</th><th onclick="sT(this,5)">Last Seen</th><th>Action</th></tr></thead>
+      <tbody>${pts.map(p=>`<tr data-s="${(p.fn+p.ln+p.id+p.ward).toLowerCase()}" data-doc="${p.doc}">
+        <td>${pCell(p)}</td><td><span class="badge b-${p.sev}">${p.sev}</span></td><td>${p.ward}/${p.bed}</td>
+        <td style="font-size:12px;max-width:130px">${p.dx}</td><td style="font-size:12px">${dName(p.doc)}</td>
+        <td style="font-size:12px">${p.diagnoses.length?p.diagnoses[p.diagnoses.length-1].date:'Not seen'}</td>
+        <td><button class="btn btn-xs btn-primary" onclick="openDx('${p.id}')">Diagnose</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+function setDF(f,el){docFilter=f;document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active'));el.classList.add('active');go('d-patients');}
+function fPats(inp){const q=inp.value.toLowerCase();document.querySelectorAll('#dpt tbody tr').forEach(r=>{r.style.display=r.dataset.s?.includes(q)?'':'none';});}
+function fByDoc(sel){const d=sel.value;document.querySelectorAll('#dpt tbody tr').forEach(r=>{r.style.display=!d||r.dataset.doc===d?'':'none';});}
+
+// ── DIAGNOSE ──
+function rDx(sec){
+  const pts=PATIENTS.filter(p=>p.status==='admitted');
+  sec.innerHTML=`<div class="card">
+    <div class="card-head"><span class="card-title">Select Patient to Diagnose</span></div>
+    <div class="filter-bar">
+      <input placeholder="Search name, ID, ward..." oninput="fDx(this)" style="flex:1;padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;outline:none;background:var(--surface2)"/>
+      <select id="dx-fsev" onchange="fDxSev()" style="padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-family:var(--font);background:var(--surface2);outline:none"><option value="">All Severity</option><option value="critical">Critical</option><option value="moderate">Moderate</option><option value="stable">Stable</option></select>
+      <select id="dx-fward" onchange="fDxSev()" style="padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-family:var(--font);background:var(--surface2);outline:none"><option value="">All Wards</option>${[...new Set(pts.map(p=>p.ward))].map(w=>`<option>${w}</option>`).join('')}</select>
+    </div>
+    <div style="overflow-x:auto"><table id="dxt">
+      <thead><tr><th onclick="sT(this,0)">Name</th><th onclick="sT(this,1)">Severity</th><th onclick="sT(this,2)">Ward</th><th onclick="sT(this,3)">Diagnosis</th><th onclick="sT(this,4)">Last Seen</th><th>Action</th></tr></thead>
+      <tbody>${pts.map(p=>`<tr data-s="${(p.fn+p.ln+p.id+p.ward).toLowerCase()}" data-sev="${p.sev}" data-ward="${p.ward}">
+        <td>${pCell(p)}</td><td><span class="badge b-${p.sev}">${p.sev}</span></td><td>${p.ward}/${p.bed}</td>
+        <td style="font-size:12px">${p.dx}</td>
+        <td style="font-size:12px">${p.diagnoses.length?p.diagnoses[p.diagnoses.length-1].date:'Not seen'}</td>
+        <td><button class="btn btn-xs btn-primary" onclick="openDx('${p.id}')">Open Form</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+function fDx(inp){const q=inp.value.toLowerCase();document.querySelectorAll('#dxt tbody tr').forEach(r=>{r.style.display=r.dataset.s?.includes(q)?'':'none';});}
+function fDxSev(){const sev=document.getElementById('dx-fsev')?.value||'',ward=document.getElementById('dx-fward')?.value||'';document.querySelectorAll('#dxt tbody tr').forEach(r=>{r.style.display=(!sev||r.dataset.sev===sev)&&(!ward||r.dataset.ward===ward)?'':'none';});}
+
+// ── PRESCRIPTIONS ──
+function rRx(sec){
+  const all=PATIENTS.flatMap(p=>p.rx.map(r=>({...r,pn:p.fn+' '+p.ln,pid:p.id})));
+  sec.innerHTML=`<div class="card"><div class="card-head"><span class="card-title">All Prescriptions (${all.length})</span></div>
+  ${all.length?`<div style="overflow-x:auto"><table><thead><tr><th>Patient</th><th>Medicine</th><th>Dosage</th><th>Route</th><th>Frequency</th><th>Duration</th><th>Date</th><th>Status</th></tr></thead>
+  <tbody>${all.map(r=>`<tr><td><strong>${r.pn}</strong><div style="font-size:11px;color:var(--muted)">${r.pid}</div></td><td style="font-weight:700">${r.med}</td><td>${r.dos}</td><td>${r.route}</td><td>${r.freq}</td><td>${r.dur}</td><td style="font-size:12px">${r.date}</td><td><span class="badge ${r.given?'b-green':'b-amber'}">${r.given?'Given':'Pending'}</span></td></tr>`).join('')}</tbody></table></div>`
+  :'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No prescriptions issued yet</div>'}
+  </div>`;
+}
+
+// ── VITALS ──
+function rVit(sec){
+  const myP=PATIENTS.filter(p=>p.doc===CU.id);
+  sec.innerHTML=`<div class="card"><div class="card-head"><span class="card-title">Vitals Reports from Nurses</span><span class="badge b-teal">${myP.reduce((s,p)=>s+p.vitals.length,0)} records</span></div>
+  ${myP.filter(p=>p.vitals.length).map(p=>`
+  <div style="padding:13px 16px;border-bottom:1px solid var(--border)">
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px"><div style="font-weight:700">${p.fn} ${p.ln}</div><span class="badge b-${p.sev}">${p.sev}</span><span style="font-size:12px;color:var(--muted)">${p.ward}/${p.bed}</span></div>
+    ${p.vitals.slice().reverse().map(v=>`
+    <div style="background:var(--surface2);border-radius:var(--r);padding:10px 13px;margin-bottom:7px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px"><span style="font-size:11px;font-weight:600;color:var(--muted)">By: ${v.nurse||'Nurse'}</span><span style="font-size:11px;color:var(--faint)">${v.time}</span></div>
+      <div class="vital-4" style="margin:0">
+        <div class="vbox"><div class="vval" style="font-size:14px">${v.bp}</div><div class="vlbl">BP</div></div>
+        <div class="vbox"><div class="vval" style="font-size:14px;color:${parseInt(v.hr)>100||parseInt(v.hr)<60?'var(--red)':'var(--text)'}">${v.hr}</div><div class="vlbl">HR</div></div>
+        <div class="vbox"><div class="vval" style="font-size:14px;color:${parseInt(v.spo2)<94?'var(--red)':'var(--green)'}">${v.spo2}%</div><div class="vlbl">SpO₂</div></div>
+        <div class="vbox"><div class="vval" style="font-size:14px;color:${parseFloat(v.temp)>38.5?'var(--red)':'var(--text)'}">${v.temp}°C</div><div class="vlbl">Temp</div></div>
+      </div>
+      ${v.rr||v.bs?`<div style="display:flex;gap:12px;margin-top:7px;font-size:12px">${v.rr?`<span>RR: <strong>${v.rr}/min</strong></span>`:''}${v.bs?`<span>Sugar: <strong>${v.bs}mg/dL</strong></span>`:''}</div>`:''}
+      ${v.nt?`<div style="font-size:12px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">Note: ${v.nt}</div>`:''}
+    </div>`).join('')}
+  </div>`).join('')||'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No vitals submitted yet</div>'}
+  </div>`;
+}
+
+// ── INBOX ──
+function rInbox(sec){
+  const msgs=NOTIFS.filter(n=>n.to===CU.id||n.toRole==='doctor'||n.toRole==='all');
+  sec.innerHTML=`<div class="card">
+    <div class="card-head"><span class="card-title">Inbox (${msgs.length})</span><button class="btn btn-sm btn-red" onclick="clearInbox()">Clear All</button></div>
+    ${msgs.length?msgs.slice().reverse().map(n=>`<div class="ni ${!n.read?'unread':''}" onclick="handleNClick('${n.id}','${n.linkTo||''}');this.classList.remove('unread');this.querySelector('.ni-unread-dot')?.remove();refreshDot(CU,'doctor')">
+      ${!n.read?'<div class="ni-unread-dot"></div>':''}
+      <div class="ni-ico" style="background:${n.pri==='Urgent'?'var(--red-lt)':n.pri==='High'?'var(--amber-lt)':'var(--teal-lt)'}">
+        ${svg('bell',n.pri==='Urgent'?'#dc2626':n.pri==='High'?'#b45309':'#0891b2')}
+      </div>
+      <div class="ni-body">
+        <div class="ni-title">${n.title}${n.pri==='Urgent'?'<span class="badge b-red" style="margin-left:6px;font-size:10px">URGENT</span>':n.pri==='High'?'<span class="badge b-amber" style="margin-left:6px;font-size:10px">HIGH</span>':''}</div>
+        <div class="ni-text" style="white-space:pre-line">${n.body}</div>
+        <div class="ni-meta">From: ${n.fn} | ${n.time}</div>
+      </div>
+    </div>`).join(''):'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No messages</div>'}
+  </div>`;
+}
+function clearInbox(){if(!confirm('Clear all messages?'))return;NOTIFS.length=0;saveDB();refreshDot(CU,'doctor');toast('Cleared');go('d-inbox');}
+
+// ── DIAGNOSE ACTIONS ──
+let dxPat_=null,rxIdx_=0;
+function openDx(id){
+  dxPat_=PATIENTS.find(p=>p.id===id);if(!dxPat_)return;const p=dxPat_;
+  document.getElementById('dx-title').textContent='Diagnose: '+p.fn+' '+p.ln;
+  document.getElementById('dx-info').innerHTML=`<div style="display:flex;align-items:center;gap:12px;background:var(--blue-lt);border-radius:var(--r);padding:10px 14px"><div style="width:36px;height:36px;border-radius:50%;background:${sevBg(p.sev)};color:${sevCol(p.sev)};display:flex;align-items:center;justify-content:center;font-weight:700">${p.init}</div><div><div style="font-weight:700">${p.fn} ${p.ln} <span class="badge b-${p.sev}" style="margin-left:6px">${p.sev}</span></div><div style="font-size:12px;color:var(--muted)">${p.id} · ${p.ward}/${p.bed} · ${p.dx}</div></div></div>`;
+  document.getElementById('dx-diag').value=p.dx;document.getElementById('dx-sev').value=p.sev;
+  ['dx-notes','dx-plan','dx-labs','dx-fu'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
+  rxIdx_=0;document.getElementById('rx-list').innerHTML='';OM('m-dx');
+}
+function addRxRow(){
+  rxIdx_++;const d=document.createElement('div');d.id='rxr-'+rxIdx_;
+  d.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:11px;margin-bottom:8px';
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="font-size:12px;font-weight:700">Medicine #${rxIdx_}</span><button onclick="document.getElementById('rxr-${rxIdx_}').remove()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px">×</button></div>
+  <div class="form-row c3"><div class="mfg"><label>Medicine *</label><input id="rx-m-${rxIdx_}" placeholder="Name"/></div><div class="mfg"><label>Dosage</label><input id="rx-d-${rxIdx_}" placeholder="500mg"/></div><div class="mfg"><label>Route</label><select id="rx-r-${rxIdx_}"><option>Oral</option><option>IV</option><option>IM</option><option>Topical</option><option>Inhalation</option></select></div></div>
+  <div class="form-row c3"><div class="mfg"><label>Frequency</label><select id="rx-f-${rxIdx_}"><option>Once daily</option><option>Twice daily</option><option>3x daily</option><option>Every 6 hrs</option><option>As needed</option></select></div><div class="mfg"><label>Duration</label><input id="rx-du-${rxIdx_}" placeholder="7 days"/></div><div class="mfg"><label>Doctor's Notes</label><input id="rx-n-${rxIdx_}" placeholder="After meals, etc."/></div></div>`;
+  document.getElementById('rx-list').appendChild(d);
+}
+function saveDx(){
+  if(!dxPat_)return;const p=dxPat_;
+  const diag=document.getElementById('dx-diag').value.trim();if(!diag){toast('Enter diagnosis','err');return;}
+  const sev=document.getElementById('dx-sev').value;p.dx=diag;p.sev=sev;
+  const dEntry={id:'D'+Date.now(),dx:diag,sev,notes:document.getElementById('dx-notes').value,plan:document.getElementById('dx-plan').value,labs:document.getElementById('dx-labs').value,fu:document.getElementById('dx-fu').value,date:nowStr(),ts:Date.now(),doc:CU.name.replace('Dr. ','')};
+  p.diagnoses.push(dEntry);
+  const rxEls=document.getElementById('rx-list').querySelectorAll('[id^=rxr-]');const newRx=[];
+  rxEls.forEach(el=>{const n=el.id.split('-')[1];const med=document.getElementById('rx-m-'+n)?.value.trim();if(!med)return;newRx.push({id:'RX'+Date.now()+n,med,dos:document.getElementById('rx-d-'+n).value,route:document.getElementById('rx-r-'+n).value,freq:document.getElementById('rx-f-'+n).value,dur:document.getElementById('rx-du-'+n).value,nt:document.getElementById('rx-n-'+n).value,date:nowStr(),given:false,givenAt:null,givenBy:null,adminNote:null});});
+  p.rx.push(...newRx);saveDB();
+  const rxText=newRx.length?'\n\nPrescriptions:\n'+newRx.map(r=>`• ${r.med} ${r.dos} — ${r.route}, ${r.freq}, ${r.dur}${r.nt?'\n  Note: '+r.nt:''}`).join('\n'):'';
+  const plan=document.getElementById('dx-plan').value;const labs=document.getElementById('dx-labs').value;
+  pushN(p.nur,'nurse',CU.id,CU.name,'New Orders: '+p.fn+' '+p.ln,'Diagnosis: '+diag+'\nSeverity: '+sev+(plan?'\nPlan: '+plan:'')+(labs?'\nLabs: '+labs:'')+rxText,'High','n-meds');
+  addAct(CU.name+' diagnosed '+p.fn+' '+p.ln+' — '+diag,'#0891b2');
+  CM('m-dx');toast('Diagnosis saved & orders sent to nurse!');go('d-rx');
+}
+
+window.__dataReady.then(()=>go('d-dash'));
+</script>
+{% endraw %}
+</body>
+</html>

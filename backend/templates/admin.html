@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MediCare Hub — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="/static/medicare_api.js"></script>
+</head>
+<body style="display:flex;min-height:100vh">
+<aside class="sidebar">
+  <div class="sb-logo"><div class="sb-logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><div class="sb-logo-name">MediCare Hub</div><div class="sb-logo-ver">Admin Portal</div></div></div>
+  <div class="sb-role" id="sb-role"></div>
+  <nav class="sb-nav" id="sb-nav"></nav>
+  <div class="sb-footer"><div class="sb-user"><div class="sb-av" id="sb-av"></div><div><div class="sb-uname" id="sb-un"></div><div class="sb-urole" id="sb-ur"></div></div><button class="sb-out" onclick="logout()">Exit</button></div></div>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="tb-left"><h1 id="ptitle">Dashboard</h1><p id="psub"></p></div>
+    <div class="tb-right">
+      <div class="notif-btn" onclick="showNotifModal(go)" title="Notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="ndot" id="ndot"></div>
+      </div>
+    </div>
+  </div>
+  <div class="content" id="ca"></div>
+</div>
+
+<!-- MODAL: Admit -->
+<style>
+.mfg input.field-err, .mfg select.field-err, .mfg textarea.field-err {
+  border-color: #dc2626 !important;
+  background: #fff8f8 !important;
+  animation: shake .3s ease;
+}
+.field-err-msg {
+  display: none;
+  font-size: 11px;
+  color: #dc2626;
+  margin-top: 4px;
+  font-weight: 600;
+  align-items: center;
+  gap: 4px;
+}
+.field-err-msg.show { display: flex; }
+@keyframes shake {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-5px)}
+  40%{transform:translateX(5px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+</style>
+<div class="mbg" id="m-admit">
+  <div class="modal modal-xl">
+    <div class="mhead"><h3>Admit New Patient</h3><button class="mclose" onclick="CM('m-admit')">×</button></div>
+    <div class="mbody">
+      <!-- Row 1: Name + Age -->
+      <div class="form-row c3">
+        <div class="mfg">
+          <label>First Name <span style="color:#dc2626">*</span></label>
+          <input id="a-fn" oninput="clearFieldErr('a-fn')" placeholder="e.g. Priya"/>
+          <span class="field-err-msg" id="err-a-fn">⚠ First name is required</span>
+        </div>
+        <div class="mfg">
+          <label>Last Name <span style="color:#dc2626">*</span></label>
+          <input id="a-ln" oninput="clearFieldErr('a-ln')" placeholder="e.g. Rajan"/>
+          <span class="field-err-msg" id="err-a-ln">⚠ Last name is required</span>
+        </div>
+        <div class="mfg">
+          <label>Age <span style="color:#dc2626">*</span></label>
+          <input id="a-age" type="number" min="0" max="130" oninput="clearFieldErr('a-age')" placeholder="e.g. 35"/>
+          <span class="field-err-msg" id="err-a-age">⚠ Valid age (0–130) is required</span>
+        </div>
+      </div>
+      <!-- Row 2: Gender + Blood Group + Phone -->
+      <div class="form-row c3">
+        <div class="mfg">
+          <label>Gender <span style="color:#dc2626">*</span></label>
+          <select id="a-gen" onchange="clearFieldErr('a-gen')">
+            <option value="">— Select —</option>
+            <option value="M">Male</option>
+            <option value="F">Female</option>
+            <option value="O">Other</option>
+          </select>
+          <span class="field-err-msg" id="err-a-gen">⚠ Gender is required</span>
+        </div>
+        <div class="mfg">
+          <label>Blood Group <span style="color:#dc2626">*</span></label>
+          <select id="a-bl" onchange="clearFieldErr('a-bl')">
+            <option value="">— Select —</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option>
+            <option>AB+</option><option>AB-</option>
+          </select>
+          <span class="field-err-msg" id="err-a-bl">⚠ Blood group is required</span>
+        </div>
+        <div class="mfg">
+          <label>Phone <span style="color:#dc2626">*</span></label>
+          <input id="a-ph" oninput="clearFieldErr('a-ph')" placeholder="+91 98765 43210"/>
+          <span class="field-err-msg" id="err-a-ph">⚠ Phone number is required</span>
+        </div>
+      </div>
+      <!-- Row 3: Email + Emergency Contact Name -->
+      <div class="form-row c2">
+        <div class="mfg">
+          <label>Email <span style="color:#dc2626">*</span></label>
+          <input id="a-em" type="email" oninput="clearFieldErr('a-em')" placeholder="patient@email.com"/>
+          <span class="field-err-msg" id="err-a-em">⚠ Valid email address is required</span>
+        </div>
+        <div class="mfg">
+          <label>Emergency Contact Name <span style="color:#dc2626">*</span></label>
+          <input id="a-ecn" oninput="clearFieldErr('a-ecn')" placeholder="e.g. Rajan (Husband)"/>
+          <span class="field-err-msg" id="err-a-ecn">⚠ Emergency contact name is required</span>
+        </div>
+      </div>
+      <!-- Row 3b: Relation + Emergency Phone -->
+      <div class="form-row c2">
+        <div class="mfg">
+          <label>Relation to Patient <span style="color:#dc2626">*</span></label>
+          <select id="a-rel" onchange="clearFieldErr('a-rel')">
+            <option value="">— Select Relation —</option>
+            <option>Father</option><option>Mother</option><option>Spouse</option>
+            <option>Son</option><option>Daughter</option><option>Brother</option>
+            <option>Sister</option><option>Grandfather</option><option>Grandmother</option>
+            <option>Uncle</option><option>Aunt</option><option>Guardian</option><option>Friend</option><option>Other</option>
+          </select>
+          <span class="field-err-msg" id="err-a-rel">⚠ Relation is required</span>
+        </div>
+        <div class="mfg">
+          <label>Emergency Phone <span style="color:#dc2626">*</span></label>
+          <input id="a-ecp" oninput="clearFieldErr('a-ecp')" placeholder="+91 98765 43211"/>
+          <span class="field-err-msg" id="err-a-ecp">⚠ Emergency phone number is required</span>
+        </div>
+      </div>
+      <!-- Row 4: Severity only (Emergency Phone moved up) -->
+      <div class="form-row c2">
+        <div class="mfg">
+          <label>Severity <span style="color:#dc2626">*</span></label>
+          <select id="a-sev" onchange="clearFieldErr('a-sev')">
+            <option value="">— Select —</option>
+            <option value="critical">Critical</option>
+            <option value="moderate">Moderate</option>
+            <option value="stable">Stable</option>
+          </select>
+          <span class="field-err-msg" id="err-a-sev">⚠ Severity is required</span>
+        </div>
+        <div class="mfg"><!-- spacer --></div>
+      </div>
+      <!-- Row 5: Primary Diagnosis -->
+      <div class="form-row">
+        <div class="mfg">
+          <label>Primary Diagnosis <span style="color:#dc2626">*</span></label>
+          <input id="a-dx" oninput="clearFieldErr('a-dx')" placeholder="e.g. Dengue Fever, Type 2 Diabetes..."/>
+          <span class="field-err-msg" id="err-a-dx">⚠ Primary diagnosis is required</span>
+        </div>
+      </div>
+      <!-- Row 6: Room Type + Doctor + Nurse -->
+      <div class="form-row c3">
+        <div class="mfg">
+          <label>Room Type <span style="color:#dc2626">*</span></label>
+          <select id="a-room">
+            <option value="ICU">ICU</option><option value="General Ward" selected>General Ward</option>
+            <option value="Private Room">Private Room</option><option value="Semi-Private Room">Semi-Private Room</option>
+            <option value="Recovery Ward">Recovery Ward</option><option value="HDU">HDU</option>
+            <option value="NICU">NICU</option><option value="Maternity Ward">Maternity Ward</option>
+            <option value="Paediatric Ward">Paediatric Ward</option><option value="Surgical Ward">Surgical Ward</option>
+            <option value="Oncology Ward">Oncology Ward</option><option value="Cardiac ICU">Cardiac ICU</option>
+            <option value="Neurology Ward">Neurology Ward</option><option value="Orthopaedic Ward">Orthopaedic Ward</option>
+            <option value="Isolation Room">Isolation Room</option>
+          </select>
+        </div>
+        <div class="mfg">
+          <label>Attending Doctor <span style="color:#dc2626">*</span></label>
+          <select id="a-doc" onchange="clearFieldErr('a-doc')"></select>
+          <span class="field-err-msg" id="err-a-doc">⚠ Select an attending doctor</span>
+        </div>
+        <div class="mfg">
+          <label>Assigned Nurse <span style="color:#dc2626">*</span></label>
+          <select id="a-nur" onchange="clearFieldErr('a-nur')"></select>
+          <span class="field-err-msg" id="err-a-nur">⚠ Select an assigned nurse</span>
+        </div>
+      </div>
+      <!-- Row 7: Notes (optional) -->
+      <div class="form-row">
+        <div class="mfg">
+          <label>Notes <span style="font-size:10px;color:var(--muted);font-weight:400">(optional)</span></label>
+          <textarea id="a-nt" rows="2" placeholder="Any additional notes about the patient..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="CM('m-admit')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmAdmit()" id="admit-btn">✔ Confirm Admission</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Add Staff -->
+<div class="mbg" id="m-staff">
+  <div class="modal modal-lg">
+    <div class="mhead"><h3>Add Staff Member</h3><button class="mclose" onclick="CM('m-staff')">×</button></div>
+    <div class="mbody">
+      <div style="background:var(--blue-lt);border-radius:var(--r);padding:10px 13px;font-size:12px;color:var(--blue);margin-bottom:14px"><strong>Note:</strong> Doctors and Nurses require login credentials. They appear immediately in admit dropdowns.</div>
+      <div class="form-row c2"><div class="mfg"><label>Full Name *</label><input id="sf-name"/></div><div class="mfg"><label>Role *</label><select id="sf-role" onchange="sfRoleChange(this)"><option value="Doctor">Doctor</option><option value="Nurse">Nurse</option><option value="Pharmacist">Pharmacist</option><option value="Lab Technician">Lab Technician</option><option value="Receptionist">Receptionist</option></select></div></div>
+      <div class="form-row c2"><div class="mfg"><label>Department / Ward *</label><input id="sf-dept" placeholder="e.g. Cardiology, ICU Ward"/></div><div class="mfg"><label>Email</label><input id="sf-email" type="email"/></div></div>
+      <div class="form-row c2"><div class="mfg"><label>Phone</label><input id="sf-phone"/></div><div class="mfg"><label>Status</label><select id="sf-status"><option>On Duty</option><option>Off Duty</option></select></div></div>
+      <div id="sf-creds" style="border-top:1px solid var(--border);padding-top:13px;margin-top:3px">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Portal Login Credentials</div>
+        <div class="form-row c2"><div class="mfg"><label>Username *</label><input id="sf-uname" placeholder="e.g. drsmith"/></div><div class="mfg"><label>Password</label><input id="sf-pass" value="doc123"/></div></div>
+      </div>
+    </div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-staff')">Cancel</button><button class="btn btn-primary" onclick="addStaff()">Add Staff Member</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Add Bed -->
+<div class="mbg" id="m-add-bed">
+  <div class="modal">
+    <div class="mhead"><h3>Add New Bed</h3><button class="mclose" onclick="CM('m-add-bed')">×</button></div>
+    <div class="mbody">
+      <div class="form-row c2"><div class="mfg"><label>Ward</label><select id="bed-ward"><option>ICU</option><option>General Ward</option><option>Private Room</option><option>Semi-Private Room</option><option>Recovery Ward</option><option>HDU</option><option>NICU</option><option>Maternity Ward</option><option>Paediatric Ward</option><option>Surgical Ward</option><option>Oncology Ward</option><option>Cardiac ICU</option><option>Neurology Ward</option><option>Orthopaedic Ward</option><option>Isolation Room</option></select></div><div class="mfg"><label>Bed Number *</label><input id="bed-num" placeholder="e.g. ICU-11"/></div></div>
+      <div class="form-row"><div class="mfg"><label>Status</label><select id="bed-status"><option value="free">Available</option><option value="maint">Maintenance</option></select></div></div>
+    </div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-add-bed')">Cancel</button><button class="btn btn-primary" onclick="addBed()">Add Bed</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Bed options -->
+<div class="mbg" id="m-bed-opts">
+  <div class="modal">
+    <div class="mhead"><h3 id="bed-opts-title">Bed Options</h3><button class="mclose" onclick="CM('m-bed-opts')">×</button></div>
+    <div class="mbody">
+      <div id="bed-opts-info" style="margin-bottom:16px"></div>
+      <div id="bed-mgmt-btns" style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-green" style="padding:12px" onclick="setBedSt('free')">✅ Set to Available</button>
+        <button class="btn btn-amber" style="padding:12px" onclick="setBedSt('maint')">🔧 Set to Maintenance</button>
+        <button class="btn btn-primary" style="padding:12px" onclick="openAssign()">🏥 Assign Waiting Patient</button>
+      </div>
+    </div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-bed-opts')">Close</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Assign patient to bed -->
+<div class="mbg" id="m-assign">
+  <div class="modal modal-lg">
+    <div class="mhead"><h3 id="assign-title">Assign Patient</h3><button class="mclose" onclick="CM('m-assign')">×</button></div>
+    <div class="mbody"><div id="assign-bed-info" style="margin-bottom:14px"></div><div id="assign-list"></div></div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-assign')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Bill -->
+<div class="mbg" id="m-bill">
+  <div class="modal modal-xl">
+    <div class="mhead"><h3 id="bill-title">Generate Bill</h3><button class="mclose" onclick="CM('m-bill')">×</button></div>
+    <div class="mbody">
+      <div id="bill-pat" style="margin-bottom:14px"></div>
+      <div class="tab-bar">
+        <button class="tbb active" onclick="bTab('charges',this)">Charges</button>
+        <button class="tbb" onclick="bTab('payment',this)">Payment Method</button>
+        <button class="tbb" onclick="bTab('insurance',this);loadInsuranceTab()">Insurance</button>
+        <button class="tbb" onclick="bTab('preview',this);renderBillPreview()">Preview</button>
+        <button class="tbb" onclick="bTab('settle',this);renderSettleTab()">Settle</button>
+      </div>
+      <div class="tc active" id="btc-charges">
+        <div id="bill-items-list"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input id="bi-name" style="flex:1;padding:8px 11px;border:1.5px solid var(--border);border-radius:var(--r);font-size:13px;outline:none;font-family:var(--font)" placeholder="Charge description..."/>
+          <input id="bi-amt" type="number" style="width:130px;padding:8px 11px;border:1.5px solid var(--border);border-radius:var(--r);font-size:13px;outline:none;font-family:var(--font)" placeholder="Amount ₹"/>
+          <button class="btn btn-primary btn-sm" onclick="addBillItem()">+ Add</button>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-xs" onclick="addQuickCharge('Consultation Fee',500)">+ Consultation</button>
+          <button class="btn btn-xs" onclick="addQuickCharge('Room Charges (per day)',1500)">+ Room</button>
+          <button class="btn btn-xs" onclick="addQuickCharge('Lab Tests',800)">+ Lab</button>
+          <button class="btn btn-xs" onclick="addQuickCharge('Medicines',600)">+ Medicines</button>
+          <button class="btn btn-xs" onclick="addQuickCharge('Nursing Charges',400)">+ Nursing</button>
+          <button class="btn btn-xs" onclick="addQuickCharge('Surgery Charges',5000)">+ Surgery</button>
+        </div>
+      </div>
+      <div class="tc" id="btc-payment">
+        <p style="font-size:13px;font-weight:700;margin-bottom:14px">Select Payment Method</p>
+        <div class="pay-method sel" id="pm-cash"      onclick="selPay('cash',this)"><div class="pay-icon">💵</div><div><div style="font-size:13px;font-weight:700">Cash</div></div></div>
+        <div class="pay-method"    id="pm-gpay"      onclick="selPay('gpay',this)"><div class="pay-icon">📱</div><div><div style="font-size:13px;font-weight:700">Google Pay / UPI</div></div></div>
+        <div class="pay-method"    id="pm-card"      onclick="selPay('card',this)"><div class="pay-icon">💳</div><div><div style="font-size:13px;font-weight:700">Credit / Debit Card</div></div></div>
+        <div class="pay-method"    id="pm-netbank"   onclick="selPay('netbank',this)"><div class="pay-icon">🏦</div><div><div style="font-size:13px;font-weight:700">Net Banking</div></div></div>
+        <div class="pay-method"    id="pm-insurance" onclick="selPay('insurance',this)"><div class="pay-icon">🏛️</div><div><div style="font-size:13px;font-weight:700">Insurance Claim</div></div></div>
+      </div>
+      <div class="tc" id="btc-insurance">
+        <div id="bill-insurance-content"><div style="padding:20px;text-align:center;color:var(--faint);font-size:13px">Loading...</div></div>
+      </div>
+      <div class="tc" id="btc-preview"><div id="bill-preview-content"></div></div>
+      <div class="tc" id="btc-settle">
+        <div id="bill-settle-content"></div>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="CM('m-bill')">Close</button>
+      <button class="btn btn-primary" onclick="saveBillDraft()">💾 Save Charges</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Patient detail -->
+<div class="mbg" id="m-patdetail">
+  <div class="modal modal-xl">
+    <div class="mhead"><h3 id="patd-title">Patient Details</h3><button class="mclose" onclick="CM('m-patdetail')">×</button></div>
+    <div class="mbody" id="patd-body" style="padding:0;max-height:72vh;overflow-y:auto"></div>
+    <div class="mfoot">
+      <button class="btn" onclick="CM('m-patdetail')">Close</button>
+      <button class="btn btn-primary" id="patd-transfer-btn" onclick="openTransferFromDetail()" style="display:none">🔄 Transfer Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Transfer Patient -->
+<div class="mbg" id="m-transfer">
+  <div class="modal modal-lg">
+    <div class="mhead"><h3 id="transfer-title">Transfer Patient</h3><button class="mclose" onclick="CM('m-transfer')">×</button></div>
+    <div class="mbody">
+      <div id="transfer-pat-info" style="margin-bottom:16px"></div>
+      <div class="form-row c2">
+        <div class="mfg"><label>New Ward *</label>
+          <select id="tr-ward" onchange="loadBedsForWard(this.value)">
+            <option value="">— Select Ward —</option>
+            <option>ICU</option><option>General Ward</option><option>Private Room</option>
+            <option>Semi-Private Room</option><option>Recovery Ward</option><option>HDU</option>
+            <option>NICU</option><option>Maternity Ward</option><option>Paediatric Ward</option>
+            <option>Surgical Ward</option><option>Oncology Ward</option><option>Cardiac ICU</option>
+            <option>Neurology Ward</option><option>Orthopaedic Ward</option><option>Isolation Room</option>
+          </select>
+        </div>
+        <div class="mfg"><label>Available Bed *</label>
+          <select id="tr-bed"><option value="">— Select Ward First —</option></select>
+        </div>
+      </div>
+      <div class="form-row"><div class="mfg"><label>Reason *</label>
+        <select id="tr-reason">
+          <option>Clinical Need</option><option>Patient Request</option>
+          <option>Bed Availability</option><option>Infection Control</option>
+          <option>Upgrade / Downgrade</option><option>Post-Surgery Recovery</option><option>Other</option>
+        </select>
+      </div></div>
+      <div class="form-row"><div class="mfg"><label>Additional Notes</label>
+        <textarea id="tr-notes" rows="2" placeholder="Optional notes..."></textarea>
+      </div></div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="CM('m-transfer')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmTransfer()">🔄 Confirm Transfer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Insurance Claim -->
+<div class="mbg" id="m-insurance">
+  <div class="modal modal-lg">
+    <div class="mhead"><h3>Insurance Claim</h3><button class="mclose" onclick="CM('m-insurance')">×</button></div>
+    <div class="mbody">
+      <div id="ins-pat-info" style="margin-bottom:16px"></div>
+      <div id="ins-existing" style="display:none;margin-bottom:16px"></div>
+      <div id="ins-form">
+        <div class="form-row c2">
+          <div class="mfg"><label>Insurance Provider *</label>
+            <select id="ins-provider">
+              <option value="star">Star Health</option><option value="lic">LIC Health Protection</option>
+              <option value="niva">Niva Bupa</option><option value="hdfc">HDFC ERGO</option>
+              <option value="united">United India</option>
+            </select>
+          </div>
+          <div class="mfg"><label>Policy Number *</label><input id="ins-policy" placeholder="e.g. POL-2024-001"/></div>
+        </div>
+        <div class="form-row c2">
+          <div class="mfg"><label>Policy Holder Name</label><input id="ins-holder" placeholder="Leave blank = patient name"/></div>
+          <div class="mfg"><label>Coverage Amount (₹) *</label><input id="ins-coverage" type="number" placeholder="e.g. 100000"/></div>
+        </div>
+        <div class="form-row c2">
+          <div class="mfg"><label>Coverage % of bill</label><input id="ins-pct" type="number" value="80" min="1" max="100"/></div>
+          <div class="mfg"><label>Notes</label><input id="ins-notes" placeholder="Optional"/></div>
+        </div>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="CM('m-insurance')">Cancel</button>
+      <button class="btn btn-primary" id="ins-submit-btn" onclick="submitInsurance()">Submit Claim</button>
+    </div>
+  </div>
+</div>
+
+{% raw %}
+<script>
+// ── Guard ──
+const sess=getSession(); if(!sess||sess.cr!=='admin'){location.href='/login';}
+const CU=sess.cu;
+window._curPage='a-dash';
+
+const NAV=[
+  {pg:'a-dash',    lbl:'Dashboard',       ico:'grid',   sec:'Overview'},
+  {pg:'a-patients',lbl:'Patients',         ico:'users',  sec:'Patients'},
+  {pg:'a-beds',    lbl:'Bed Management',   ico:'bed',    sec:'Patients'},
+  {pg:'a-waitlist',lbl:'Waiting List',     ico:'clock',  sec:'Patients'},
+  {pg:'a-discharge',lbl:'Discharge History',ico:'check', sec:'Patients'},
+  {pg:'a-billing', lbl:'Billing',          ico:'bill',   sec:'Finance'},
+  {pg:'a-staff',   lbl:'Staff Directory',  ico:'people', sec:'Management'},
+  {pg:'a-notifs',  lbl:'Notifications',    ico:'bell',   sec:'Management'},
+];
+buildSidebar(NAV,'admin',CU);
+
+function logout(){ clearSession(); location.href='/login'; }
+function OM(id){ document.getElementById(id)?.classList.add('open'); }
+function CM(id){ document.getElementById(id)?.classList.remove('open'); }
+document.querySelectorAll('.mbg').forEach(b=>b.addEventListener('click',e=>{ if(e.target===b) b.classList.remove('open'); }));
+
+const TITLES={'a-dash':'Admin Dashboard','a-patients':'Patient Management','a-beds':'Bed Management','a-waitlist':'Waiting List','a-discharge':'Discharge History','a-billing':'Billing & Finance','a-staff':'Staff Directory','a-notifs':'Notifications'};
+const SUBS={'a-dash':'Hospital overview & stats','a-patients':'All patients','a-beds':'Room & bed availability','a-waitlist':'Patients awaiting bed','a-discharge':'Discharge history & billing','a-billing':'Generate & manage bills','a-staff':'Hospital staff directory','a-notifs':'Send & manage notifications'};
+
+function go(pg){
+  window._curPage=pg; markActiveNav(pg);
+  document.getElementById('ptitle').textContent=TITLES[pg]||pg;
+  document.getElementById('psub').textContent=SUBS[pg]||'';
+  const R={'a-dash':rDash,'a-patients':rPats,'a-beds':rBeds,'a-waitlist':rWait,'a-discharge':rDis,'a-billing':rBill,'a-staff':rStaff,'a-notifs':rNotifs};
+  document.getElementById('ca').innerHTML='<div id="ms" style="animation:fadeIn .2s ease"></div>';
+  R[pg]?.(document.getElementById('ms'));
+  refreshDot();
+}
+
+function loading(sec){ sec.innerHTML='<div style="padding:60px;text-align:center;color:var(--faint);font-size:13px">Loading...</div>'; }
+function errBox(e){ return `<div class="card" style="padding:24px;color:var(--red)">⚠ ${e.message}</div>`; }
+
+function pCell(p){
+  const ini=((p.first_name||'')[0]+(p.last_name||'')[0]).toUpperCase();
+  return `<div style="display:flex;align-items:center;gap:9px"><div style="width:30px;height:30px;border-radius:50%;background:${sevBg(p.severity)};color:${sevCol(p.severity)};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${ini}</div><div><strong>${p.first_name} ${p.last_name}</strong><div style="font-size:11px;color:var(--muted)">${p.id}</div></div></div>`;
+}
+
+// ── DASHBOARD ──
+async function rDash(sec){
+  loading(sec);
+  try{
+    const [dash, acts, _rawPts] = await Promise.all([
+      API.get('/dashboard/admin'),
+      API.get('/activity?limit=12'),
+      API.get('/patients?status=admitted'),
+    ]);
+    // Sort dashboard patient list: most recently admitted first
+    const pts = _rawPts.sort((a,b)=>{
+      const da=new Date(a.admitted_on||0), db=new Date(b.admitted_on||0);
+      if(db-da!==0) return db-da;
+      const na=parseInt((a.id||'').replace(/\D/g,'')||0);
+      const nb=parseInt((b.id||'').replace(/\D/g,'')||0);
+      return nb-na;
+    });
+    sec.innerHTML=`
+    <div class="stat-grid">
+      <div class="stat-card sc-blue" onclick="go('a-patients')"><div class="sc-icon" style="background:#e8f0fe">${svg('users','#1a56db')}</div><div class="sc-val" style="color:#1a56db">${dash.admitted}</div><div class="sc-label">Admitted Patients</div></div>
+      <div class="stat-card sc-red"><div class="sc-icon" style="background:#fee2e2">${svg('alert','#dc2626')}</div><div class="sc-val" style="color:#dc2626">${dash.critical}</div><div class="sc-label">Critical Cases</div></div>
+      <div class="stat-card sc-green" onclick="go('a-discharge')"><div class="sc-icon" style="background:#dcfce7">${svg('check','#15803d')}</div><div class="sc-val" style="color:#15803d">${dash.discharged}</div><div class="sc-label">Discharged</div></div>
+      <div class="stat-card sc-amber" onclick="go('a-beds')"><div class="sc-icon" style="background:#fef3c7">${svg('bed','#b45309')}</div><div class="sc-val" style="color:#b45309">${dash.free_beds}</div><div class="sc-label">Available Beds</div>${dash.waiting?`<div class="sc-sub" style="color:#b45309">⏳ ${dash.waiting} waiting</div>`:''}</div>
+    </div>
+    <div class="g2">
+      <div>
+        <div class="card mb4">
+          <div class="card-head"><span class="card-title">Current Patients</span><button class="btn btn-sm btn-primary" onclick="openAdmit()">+ Admit</button></div>
+          <div style="overflow-x:auto"><table><thead><tr><th onclick="sT(this,0)">Patient</th><th>Ward/Bed</th><th>Severity</th><th>Days</th><th>Actions</th></tr></thead>
+          <tbody>${pts.filter(p=>!p.waiting_bed).slice(0,6).map(p=>`<tr>
+            <td>${pCell(p)}</td><td style="font-size:12px">${p.ward||'—'}/${p.bed_num||'—'}</td>
+            <td><span class="badge b-${p.severity}">${p.severity}</span></td><td>${days(p.admitted_on)}</td>
+            <td style="white-space:nowrap">
+              <button class="btn btn-xs" onclick="viewPat('${p.id}')" style="margin-right:3px">View</button>
+              <button class="btn btn-xs btn-primary" onclick="openBill('${p.id}')" style="margin-right:3px">Bill</button>
+              <button class="btn btn-xs btn-teal" onclick="openTransfer('${p.id}')" style="margin-right:3px">Transfer</button>
+              <button class="btn btn-xs btn-red" onclick="dischargePat('${p.id}')">Discharge</button>
+            </td></tr>`).join('')}</tbody></table></div>
+        </div>
+      </div>
+      <div>
+        <div class="card mb4">
+          <div class="card-head"><span class="card-title">Recent Activity</span></div>
+          <div style="max-height:250px;overflow-y:auto">${acts.length?acts.map(a=>`<div class="act-item"><div class="act-dot" style="background:${a.color}"></div><div><div class="act-text">${a.text}</div><div class="act-time">${fmtDt(a.created_at)}</div></div></div>`).join(''):'<div style="padding:18px;text-align:center;color:var(--faint);font-size:13px">No activity</div>'}</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">Staff</span></div>
+          <div style="padding:14px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center">
+            <div style="background:var(--blue-lt);border-radius:var(--r);padding:10px"><div style="font-size:22px;font-weight:700;color:var(--blue)">${dash.doctors}</div><div style="font-size:11px;color:var(--muted)">Doctors</div></div>
+            <div style="background:var(--teal-lt);border-radius:var(--r);padding:10px"><div style="font-size:22px;font-weight:700;color:var(--teal)">${dash.nurses}</div><div style="font-size:11px;color:var(--muted)">Nurses</div></div>
+            <div style="background:var(--green-lt);border-radius:var(--r);padding:10px"><div style="font-size:22px;font-weight:700;color:var(--green)">${dash.total_staff}</div><div style="font-size:11px;color:var(--muted)">Total</div></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+
+// ── PATIENTS ──
+let _pf='all';
+async function rPats(sec){
+  loading(sec);
+  try{
+    let q='/patients';
+    if(_pf==='admitted')       q+='?status=admitted';
+    else if(_pf==='discharged') q+='?status=discharged';
+    else if(_pf==='critical')   q+='?status=admitted&sev=critical';
+    else if(_pf==='moderate')   q+='?status=admitted&sev=moderate';
+    else if(_pf==='stable')     q+='?status=admitted&sev=stable';
+    const list=await API.get(q);
+    // Sort: most recently admitted first (by admitted_on date, then by ID number desc)
+    const show=list.filter(p=>!p.waiting_bed).sort((a,b)=>{
+      const da=new Date(a.admitted_on||0), db=new Date(b.admitted_on||0);
+      if(db-da!==0) return db-da; // newer date first
+      // same date → sort by numeric part of ID (P-1002 > P-1001)
+      const na=parseInt((a.id||'').replace(/\D/g,'')||0);
+      const nb=parseInt((b.id||'').replace(/\D/g,'')||0);
+      return nb-na;
+    });
+    sec.innerHTML=`<div class="card">
+      <div class="card-head"><span class="card-title">Patients (${show.length})</span><button class="btn btn-sm btn-primary" onclick="openAdmit()">+ Admit</button></div>
+      <div class="filter-bar">
+        <input placeholder="Search…" oninput="fPats(this)" style="flex:1;padding:7px 11px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;outline:none;background:var(--surface2)"/>
+        ${['all','admitted','critical','moderate','stable','discharged'].map(f=>`<span class="filter-pill fp-${f} ${_pf===f?'active':''}" onclick="sPF('${f}',this)">${f.charAt(0).toUpperCase()+f.slice(1)}</span>`).join('')}
+      </div>
+      <div style="overflow-x:auto"><table id="pt">
+        <thead><tr><th onclick="sT(this,0)">Patient</th><th>ID</th><th>Age</th><th>Ward/Bed</th><th>Diagnosis</th><th>Severity</th><th onclick="sT(this,6)">Admitted</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${show.map(p=>`<tr data-s="${(p.first_name+p.last_name+p.id+(p.ward||'')+(p.primary_dx||'')).toLowerCase()}">
+          <td>${pCell(p)}</td>
+          <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${p.id}</td>
+          <td>${p.age}/${p.gender}</td>
+          <td style="font-size:12px">${p.ward||'—'}/${p.bed_num||'—'}</td>
+          <td style="font-size:12px;max-width:130px">${p.primary_dx}</td>
+          <td><span class="badge b-${p.severity}">${p.severity}</span></td>
+          <td style="font-size:12px">${p.admitted_on}</td>
+          <td><span class="badge ${p.status==='admitted'?'b-blue':'b-gray'}">${p.status}</span></td>
+          <td style="white-space:nowrap">
+            <button class="btn btn-xs" onclick="viewPat('${p.id}')" style="margin-right:3px">View</button>
+            <button class="btn btn-xs btn-primary" onclick="openBill('${p.id}')" style="margin-right:3px">Bill</button>
+            ${p.status==='admitted'&&!p.waiting_bed?`<button class="btn btn-xs btn-teal" onclick="openTransfer('${p.id}')" style="margin-right:3px">Transfer</button>`:''}
+            ${p.status==='admitted'?`<button class="btn btn-xs btn-red" onclick="dischargePat('${p.id}')">Discharge</button>`:''}
+          </td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+function sPF(f,el){ _pf=f; document.querySelectorAll('.filter-pill').forEach(p=>p.classList.remove('active')); el.classList.add('active'); go('a-patients'); }
+function fPats(inp){ const q=inp.value.toLowerCase(); document.querySelectorAll('#pt tbody tr').forEach(r=>{r.style.display=r.dataset.s?.includes(q)?'':'none';}); }
+
+async function viewPat(id){
+  try{
+    const p=await API.get('/patients/'+id);
+    const ini=((p.first_name||'')[0]+(p.last_name||'')[0]).toUpperCase();
+    const vitals=await API.get('/patients/'+id+'/vitals').catch(()=>[]);
+    const lv=vitals.length?vitals[vitals.length-1]:null;
+    document.getElementById('patd-title').textContent=p.first_name+' '+p.last_name+' — Details';
+    document.getElementById('patd-body').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;padding:16px 18px;background:linear-gradient(135deg,var(--blue-lt),#fff);border-bottom:1px solid var(--border)">
+      <div style="width:52px;height:52px;border-radius:50%;background:${sevBg(p.severity)};color:${sevCol(p.severity)};display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;border:3px solid #fff;box-shadow:var(--sh)">${ini}</div>
+      <div><div style="font-size:16px;font-weight:700">${p.first_name} ${p.last_name}</div>
+      <div style="font-size:12px;color:var(--muted)">${p.id} · Age ${p.age} · ${p.gender} · Blood: ${p.blood_group||'—'}</div>
+      <div style="margin-top:7px"><span class="badge ${p.status==='admitted'?'b-blue':'b-gray'}">${p.status}</span> <span class="badge b-${p.severity}" style="margin-left:5px">${p.severity}</span>${p.waiting_bed?'<span style="margin-left:5px;background:#fef3c7;color:#78350f;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid #fcd34d">⏳ Waiting</span>':''}</div></div>
+    </div>
+    <div style="padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:1px solid var(--border);font-size:12px">
+      <div><span style="color:var(--muted)">Ward/Bed:</span> <strong>${p.ward||'—'}/${p.bed_num||'—'}</strong></div>
+      <div><span style="color:var(--muted)">Room Type:</span> <strong>${p.room_type}</strong></div>
+      <div><span style="color:var(--muted)">Admitted:</span> <strong>${p.admitted_on}</strong></div>
+      <div><span style="color:var(--muted)">Days:</span> <strong>${days(p.admitted_on)}</strong></div>
+      <div><span style="color:var(--muted)">Doctor:</span> <strong>${p.doctor_id}</strong></div>
+      <div><span style="color:var(--muted)">Nurse:</span> <strong>${p.nurse_id}</strong></div>
+      <div style="grid-column:1/-1"><span style="color:var(--muted)">Diagnosis:</span> <strong>${p.primary_dx}</strong></div>
+      <div style="grid-column:1/-1"><span style="color:var(--muted)">Notes:</span> ${p.notes||'—'}</div>
+      <div><span style="color:var(--muted)">Email:</span> ${p.email||'—'}</div>
+      <div><span style="color:var(--muted)">Phone:</span> ${p.phone||'—'}</div>
+      <div style="grid-column:1/-1"><span style="color:var(--muted)">Emergency:</span> ${p.emergency_name||'—'} · ${p.emergency_phone||'—'}</div>
+    </div>
+    ${lv?`<div style="padding:14px 18px"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">Latest Vitals</div><div class="vital-4" style="margin:0"><div class="vbox"><div class="vval" style="font-size:14px">${lv.blood_pressure}</div><div class="vlbl">BP</div></div><div class="vbox"><div class="vval" style="font-size:14px">${lv.heart_rate}</div><div class="vlbl">HR</div></div><div class="vbox"><div class="vval" style="font-size:14px">${lv.spo2}%</div><div class="vlbl">SpO₂</div></div><div class="vbox"><div class="vval" style="font-size:14px">${lv.temperature}°C</div><div class="vlbl">Temp</div></div></div></div>`:''}`;
+    window._viewingPatId=id;
+    const tBtn=document.getElementById('patd-transfer-btn');
+    if(tBtn) tBtn.style.display=(p.status==='admitted'&&!p.waiting_bed)?'':'none';
+    OM('m-patdetail');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+async function dischargePat(id){
+  // Step 1: Check if bill is settled
+  let bill = null;
+  try{ bill = await API.get('/billing/'+id); }catch(e){
+    if(!e.message?.includes('404') && !e.message?.includes('No bill')){
+      toast(e.message,'err'); return;
+    }
+  }
+
+  // Bill exists but not settled → block discharge
+  if(bill && bill.status !== 'Settled'){
+    const amt = bill.net_amount||bill.total_amount||0;
+    const inrFmt = v => '₹'+Math.round(v).toLocaleString('en-IN');
+    // Show a modal-style confirm with bill info instead of simple confirm
+    const go_anyway = await new Promise(resolve=>{
+      const overlay = document.createElement('div');
+      overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:center;justify-content:center;padding:20px';
+      overlay.innerHTML=`
+        <div style="background:#fff;border-radius:14px;padding:28px 28px 22px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:fadeIn .2s ease">
+          <div style="text-align:center;margin-bottom:18px">
+            <div style="font-size:42px;margin-bottom:8px">🧾</div>
+            <div style="font-size:17px;font-weight:700;color:#0d1b2a;margin-bottom:6px">Bill Not Cleared</div>
+            <div style="font-size:13px;color:#5a7184;line-height:1.6">
+              This patient has an outstanding bill of
+              <strong style="color:#dc2626">${inrFmt(amt)}</strong>
+              with status <span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600">${bill.status}</span>.<br/><br/>
+              The patient <strong>cannot be discharged</strong> until the bill is settled.
+            </div>
+          </div>
+          <div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:10px 14px;font-size:12px;color:#dc2626;margin-bottom:18px;text-align:center">
+            ⚠️ Please settle the bill first, then discharge the patient.
+          </div>
+          <div style="display:flex;gap:10px">
+            <button id="_db_settle" style="flex:1;padding:11px;background:#1a56db;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Go to Billing →</button>
+            <button id="_db_cancel" style="flex:1;padding:11px;background:#f7f9fc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">Close</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector('#_db_settle').onclick = ()=>{ document.body.removeChild(overlay); resolve('billing'); };
+      overlay.querySelector('#_db_cancel').onclick = ()=>{ document.body.removeChild(overlay); resolve(false); };
+      overlay.onclick = e=>{ if(e.target===overlay){ document.body.removeChild(overlay); resolve(false); } };
+    });
+    if(go_anyway==='billing'){ openBill(id); } // open billing modal for this patient
+    return;
+  }
+
+  // No bill at all → warn admin
+  if(!bill){
+    const proceed = confirm('⚠️ No bill has been generated for this patient yet.\n\nAre you sure you want to discharge without settling a bill?');
+    if(!proceed) return;
+  }
+
+  // Bill settled (or admin confirmed no-bill) → confirm discharge
+  if(!confirm('Confirm discharge for this patient?')) return;
+  try{
+    const r = await API.post('/patients/'+id+'/discharge');
+    toast(r.message||'Patient discharged successfully');
+    go('a-patients');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// ── ADMIT ──
+async function openAdmit(){
+  try{
+    const [docs,nurses]=await Promise.all([API.get('/auth/doctors'),API.get('/auth/nurses')]);
+    document.getElementById('a-doc').innerHTML=docs.map(d=>`<option value="${d.id}">${d.name} (${d.dept})</option>`).join('');
+    document.getElementById('a-nur').innerHTML=nurses.map(n=>`<option value="${n.id}">${n.name} (${n.dept})</option>`).join('');
+    // Reset all fields and errors each time the modal opens
+    ['a-fn','a-ln','a-age','a-ph','a-em','a-ecn','a-ecp','a-dx','a-nt'].forEach(id=>{
+      const el=document.getElementById(id); if(el) el.value='';
+    });
+    // Reset selects to blank "— Select —" so user must actively choose
+    document.getElementById('a-gen').value='';
+    document.getElementById('a-bl').value='';
+    document.getElementById('a-rel').value='';
+    document.getElementById('a-sev').value='';
+    document.getElementById('a-room').value='General Ward';
+    clearAllAdmitErrors();
+    OM('m-admit');
+  }catch(e){ toast(e.message,'err'); }
+}
+// ── Field-level error helpers ──
+function showFieldErr(id, msg){
+  const el = document.getElementById(id);
+  const errEl = document.getElementById('err-'+id);
+  if(el){ el.classList.add('field-err'); el.focus(); }
+  if(errEl){ if(msg) errEl.textContent='⚠ '+msg; errEl.classList.add('show'); }
+}
+function clearFieldErr(id){
+  const el = document.getElementById(id);
+  const errEl = document.getElementById('err-'+id);
+  if(el) el.classList.remove('field-err');
+  if(errEl) errEl.classList.remove('show');
+}
+function clearAllAdmitErrors(){
+  ['a-fn','a-ln','a-age','a-gen','a-bl','a-ph','a-em','a-ecn','a-rel','a-ecp','a-sev','a-dx','a-doc','a-nur'].forEach(clearFieldErr);
+}
+
+async function confirmAdmit(){
+  clearAllAdmitErrors();
+
+  // ── Collect all values ──
+  const fn    = document.getElementById('a-fn').value.trim();
+  const ln    = document.getElementById('a-ln').value.trim();
+  const age   = document.getElementById('a-age').value.trim();
+  const ageN  = parseInt(age);
+  const gen   = document.getElementById('a-gen').value;
+  const bl    = document.getElementById('a-bl').value;
+  const ph    = document.getElementById('a-ph').value.trim();
+  const em    = document.getElementById('a-em').value.trim();
+  const ecn   = document.getElementById('a-ecn').value.trim();
+  const rel   = document.getElementById('a-rel').value;
+  const ecp   = document.getElementById('a-ecp').value.trim();
+  const sev   = document.getElementById('a-sev').value;
+  const dx    = document.getElementById('a-dx').value.trim();
+  const docId = document.getElementById('a-doc').value;
+  const nurId = document.getElementById('a-nur').value;
+
+  // ── Validate every required field individually ──
+  let hasErr = false;
+
+  if(!fn){
+    showFieldErr('a-fn', 'First name is required');
+    hasErr = true;
+  }
+  if(!ln){
+    showFieldErr('a-ln', 'Last name is required');
+    hasErr = true;
+  }
+  if(!age || isNaN(ageN) || ageN < 0 || ageN > 130){
+    showFieldErr('a-age', !age ? 'Age is required' : 'Age must be between 0 and 130');
+    hasErr = true;
+  }
+  if(!gen){
+    showFieldErr('a-gen', 'Gender is required');
+    hasErr = true;
+  }
+  if(!bl){
+    showFieldErr('a-bl', 'Blood group is required');
+    hasErr = true;
+  }
+  if(!ph){
+    showFieldErr('a-ph', 'Phone number is required');
+    hasErr = true;
+  }
+  if(!em){
+    showFieldErr('a-em', 'Email address is required');
+    hasErr = true;
+  } else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){
+    showFieldErr('a-em', 'Enter a valid email address');
+    hasErr = true;
+  }
+  if(!ecn){
+    showFieldErr('a-ecn', 'Emergency contact name is required');
+    hasErr = true;
+  }
+  if(!rel){
+    showFieldErr('a-rel', 'Relation to patient is required');
+    hasErr = true;
+  }
+  if(!ecp){
+    showFieldErr('a-ecp', 'Emergency phone number is required');
+    hasErr = true;
+  }
+  if(!sev){
+    showFieldErr('a-sev', 'Severity is required');
+    hasErr = true;
+  }
+  if(!dx){
+    showFieldErr('a-dx', 'Primary diagnosis is required');
+    hasErr = true;
+  }
+  if(!docId){
+    showFieldErr('a-doc', 'Select an attending doctor');
+    hasErr = true;
+  }
+  if(!nurId){
+    showFieldErr('a-nur', 'Select an assigned nurse');
+    hasErr = true;
+  }
+
+  if(hasErr) return; // show all inline errors, don't submit
+
+  // ── Disable button to prevent double-submit ──
+  const btn = document.getElementById('admit-btn');
+  if(btn){ btn.disabled=true; btn.textContent='Admitting...'; }
+
+  try{
+    const r=await API.post('/patients/admit',{
+      first_name:fn, last_name:ln, age:ageN,
+      gender:gen,
+      blood_group:bl,
+      email:em,
+      phone:ph,
+      emergency_name:`${ecn} (${rel})`,
+      emergency_phone:ecp,
+      primary_dx:dx, severity:sev,
+      room_type:document.getElementById('a-room').value,
+      doctor_id:docId,
+      nurse_id:nurId,
+      notes:document.getElementById('a-nt').value.trim()||null,
+    });
+    CM('m-admit');
+    clearAllAdmitErrors();
+    toast(r.message||'Patient admitted!');
+    _pf='admitted';
+    go('a-patients');
+  }catch(e){
+    toast(typeof e.message==='string'?e.message:String(e),'err');
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent='✔ Confirm Admission'; }
+  }
+}
+
+// ── DISCHARGE HISTORY ──
+async function rDis(sec){
+  loading(sec);
+  try{
+    const _rawDis=await API.get('/patients?status=discharged');
+    const list=_rawDis.sort((a,b)=>{
+      const da=new Date(a.discharged_on||a.admitted_on||0);
+      const db=new Date(b.discharged_on||b.admitted_on||0);
+      if(db-da!==0) return db-da;
+      const na=parseInt((a.id||'').replace(/\D/g,'')||0);
+      const nb=parseInt((b.id||'').replace(/\D/g,'')||0);
+      return nb-na;
+    });
+    sec.innerHTML=`<div class="card">
+      <div class="card-head"><span class="card-title">Discharge History (${list.length})</span></div>
+      ${list.length?`<div style="overflow-x:auto"><table><thead><tr><th>Patient</th><th>Diagnosis</th><th>Admitted</th><th>Discharged</th><th>Days</th><th>Action</th></tr></thead>
+      <tbody>${list.map(p=>`<tr><td>${pCell(p)}</td><td style="font-size:12px">${p.primary_dx}</td><td style="font-size:12px">${p.admitted_on}</td><td style="font-size:12px">${p.discharged_on||'—'}</td>
+      <td>${p.admitted_on&&p.discharged_on?Math.floor((new Date(p.discharged_on)-new Date(p.admitted_on))/86400000):days(p.admitted_on)}</td>
+      <td><button class="btn btn-xs btn-primary" onclick="openBill('${p.id}')">Bill</button></td></tr>`).join('')}</tbody></table></div>`
+      :'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No discharged patients yet.</div>'}
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+
+// ── WAITING LIST ──
+async function rWait(sec){
+  loading(sec);
+  try{
+    const list=await API.get('/patients?waiting=true');
+    sec.innerHTML=`<div class="card">
+      <div class="card-head"><span class="card-title">Waiting List (${list.length})</span><button class="btn btn-sm btn-primary" onclick="go('a-beds')">Manage Beds →</button></div>
+      ${list.length?`<table><thead><tr><th>Patient</th><th>Severity</th><th>Requested Room</th><th>Waiting Since</th><th>Action</th></tr></thead>
+      <tbody>${list.map(p=>`<tr><td>${pCell(p)}</td><td><span class="badge b-${p.severity}">${p.severity}</span></td><td>${p.room_type}</td><td style="font-size:12px">${p.admitted_on} (${days(p.admitted_on)}d)</td>
+      <td><button class="btn btn-xs btn-primary" onclick="autoAssign('${p.id}','${p.room_type}')">Auto-Assign</button></td></tr>`).join('')}</tbody></table>`
+      :'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No patients on waiting list.</div>'}
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+async function autoAssign(pid, room){
+  try{ const r=await API.post('/beds/auto-assign/'+pid); toast(r.message); go('a-waitlist'); }catch(e){ toast(e.message,'err'); }
+}
+
+// ── BEDS ──
+async function rBeds(sec){
+  loading(sec);
+  try{
+    const beds=await API.get('/beds');
+    const wards=[...new Set(beds.map(b=>b.ward))];
+    const f=beds.filter(b=>b.status==='free').length,o=beds.filter(b=>b.status==='occ').length,m=beds.filter(b=>b.status==='maint').length;
+    sec.innerHTML=`<div class="card">
+      <div class="card-head">
+        <span class="card-title">All Wards & Beds</span>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="display:flex;gap:10px;font-size:12px">
+            <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#d1fae5;border:1.5px solid #6ee7b7;margin-right:4px"></span>Free (${f})</span>
+            <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#dbeafe;border:1.5px solid #93c5fd;margin-right:4px"></span>Occupied (${o})</span>
+            <span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#fef3c7;border:1.5px solid #fcd34d;margin-right:4px"></span>Maintenance (${m})</span>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="OM('m-add-bed')">+ Add Bed</button>
+        </div>
+      </div>
+      ${wards.map(w=>{
+        const wb=beds.filter(b=>b.ward===w); const wf=wb.filter(b=>b.status==='free').length;
+        return `<div style="padding:13px 16px;border-bottom:1px solid var(--border)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px">
+            <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase">${w}</div>
+            <div style="font-size:11px;color:${wf===0?'var(--red)':'var(--muted)'}">${wf===0?'⚠ Full':wf+' free of '+wb.length}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:7px">
+            ${wb.map(b=>`<div class="bed-cell bed-${b.status}" onclick="openBedOpts('${b.num}','${w}','${b.status}')" title="${b.num}: ${{occ:'Occupied',free:'Available',maint:'Maintenance'}[b.status]}">
+              <div style="font-size:11px;font-weight:700">${b.num.split('-').pop()}</div>
+              <div style="font-size:9px;opacity:.75">${{occ:'In Use',free:'Free',maint:'Maint'}[b.status]}</div>
+            </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+let _bed={};
+async function openBedOpts(num,ward,status){
+  _bed={num,ward,status:status||'free'};
+  document.getElementById('bed-opts-title').textContent='Bed: '+num+' ('+ward+')';
+
+  if(status==='occ'){
+    // Fetch the patient in this bed
+    document.getElementById('bed-opts-info').innerHTML=`<div style="padding:10px;text-align:center;color:var(--faint);font-size:12px">Loading patient info...</div>`;
+    OM('m-bed-opts');
+    try{
+      const allPts = await API.get('/patients?status=admitted');
+      const p = allPts.find(pt=>pt.bed_num===num);
+      if(p){
+        const ini = ((p.first_name||'')[0]+(p.last_name||'')[0]).toUpperCase();
+        const sevColor = {critical:'var(--red)',moderate:'var(--amber)',stable:'var(--green)'}[p.severity]||'var(--muted)';
+        const sevBgC   = {critical:'var(--red-lt)',moderate:'var(--amber-lt)',stable:'var(--green-lt)'}[p.severity]||'var(--surface2)';
+        document.getElementById('bed-opts-info').innerHTML=`
+          <div style="background:var(--blue-lt);border-radius:var(--r);padding:13px 14px;margin-bottom:4px">
+            <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">🛏️ Patient in this Bed</div>
+            <div style="display:flex;align-items:center;gap:11px">
+              <div style="width:40px;height:40px;border-radius:50%;background:${sevBgC};color:${sevColor};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0">${ini}</div>
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:14px;color:var(--text)">${p.first_name} ${p.last_name}</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px">${p.id} · Age ${p.age} · ${p.gender==='M'?'Male':p.gender==='F'?'Female':'Other'}</div>
+              </div>
+              <span class="badge b-${p.severity}">${p.severity}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px;font-size:12px">
+              <div style="background:#fff;border-radius:6px;padding:7px 10px"><span style="color:var(--muted);display:block;font-size:10px">Diagnosis</span><strong>${p.primary_dx}</strong></div>
+              <div style="background:#fff;border-radius:6px;padding:7px 10px"><span style="color:var(--muted);display:block;font-size:10px">Admitted</span><strong>${p.admitted_on} (${days(p.admitted_on)}d)</strong></div>
+              <div style="background:#fff;border-radius:6px;padding:7px 10px"><span style="color:var(--muted);display:block;font-size:10px">Doctor</span><strong>${p.doctor_id}</strong></div>
+              <div style="background:#fff;border-radius:6px;padding:7px 10px"><span style="color:var(--muted);display:block;font-size:10px">Nurse</span><strong>${p.nurse_id}</strong></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <button class="btn btn-xs btn-primary" onclick="CM('m-bed-opts');viewPat('${p.id}')">👁 Full Details</button>
+              <button class="btn btn-xs btn-primary" onclick="CM('m-bed-opts');openBill('${p.id}')">🧾 Bill</button>
+              <button class="btn btn-xs btn-teal" onclick="CM('m-bed-opts');openTransfer('${p.id}')">🔄 Transfer</button>
+              <button class="btn btn-xs btn-red" onclick="CM('m-bed-opts');dischargePat('${p.id}')">Discharge</button>
+            </div>
+          </div>`;
+      } else {
+        document.getElementById('bed-opts-info').innerHTML=`<div style="background:var(--surface2);border-radius:var(--r);padding:10px 13px;font-size:13px"><strong>${num}</strong> (${ward}) — Occupied</div>`;
+      }
+    }catch(e){
+      document.getElementById('bed-opts-info').innerHTML=`<div style="background:var(--surface2);border-radius:var(--r);padding:10px 13px;font-size:13px"><strong>${num}</strong> (${ward})</div>`;
+    }
+  } else {
+    // Free or Maintenance — show simple info
+    const statusLabel = {free:'Available',maint:'Under Maintenance'}[status]||status;
+    const statusColor = status==='free'?'var(--green)':'var(--amber)';
+    const statusBg    = status==='free'?'var(--green-lt)':'var(--amber-lt)';
+    document.getElementById('bed-opts-info').innerHTML=`
+      <div style="background:${statusBg};border-radius:var(--r);padding:11px 14px;font-size:13px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:22px">${status==='free'?'🟢':'🔧'}</span>
+        <div><strong style="color:${statusColor}">${num}</strong>
+          <span style="color:var(--muted);margin-left:6px">— ${statusLabel}</span>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${ward}</div>
+        </div>
+      </div>`;
+    OM('m-bed-opts');
+  }
+}
+async function setBedSt(st){
+  try{ await API.patch('/beds/'+_bed.num+'/status',{status:st}); CM('m-bed-opts'); toast(_bed.num+' → '+st); go('a-beds'); }catch(e){ toast(e.message,'err'); }
+}
+async function openAssign(){
+  try{
+    const waiting=await API.get('/patients?waiting=true');
+    document.getElementById('assign-title').textContent='Assign to Bed: '+_bed.num;
+    document.getElementById('assign-bed-info').innerHTML=`<div style="background:var(--blue-lt);border-radius:var(--r);padding:9px 13px;font-size:13px">Bed: <strong>${_bed.num}</strong> in <strong>${_bed.ward}</strong></div>`;
+    document.getElementById('assign-list').innerHTML=waiting.length
+      ?`<table><thead><tr><th>Patient</th><th>Severity</th><th>Requested Room</th><th>Action</th></tr></thead><tbody>
+        ${waiting.map(p=>`<tr><td>${pCell(p)}</td><td><span class="badge b-${p.severity}">${p.severity}</span></td><td>${p.room_type}</td>
+        <td><button class="btn btn-xs btn-primary" onclick="doAssign('${p.id}')">Assign Here</button></td></tr>`).join('')}</tbody></table>`
+      :'<div style="padding:20px;text-align:center;color:var(--faint);font-size:13px">No patients on waiting list</div>';
+    CM('m-bed-opts'); OM('m-assign');
+  }catch(e){ toast(e.message,'err'); }
+}
+async function doAssign(pid){
+  try{ const r=await API.post('/beds/'+_bed.num+'/assign',{patient_id:pid}); CM('m-assign'); toast(r.message); go('a-beds'); }catch(e){ toast(e.message,'err'); }
+}
+async function addBed(){
+  const num=document.getElementById('bed-num').value.trim(); if(!num){ toast('Enter bed number','err'); return; }
+  try{ await API.post('/beds',{ward:document.getElementById('bed-ward').value,num,status:document.getElementById('bed-status').value}); CM('m-add-bed'); toast(num+' added!'); go('a-beds'); }catch(e){ toast(e.message,'err'); }
+}
+
+// ── BILLING ──
+let _billPid='', _billItems=[], _billPay='cash', _curBill=null;
+
+
+function inr(v){
+  if(v===0||v===undefined||v===null) return '₹0';
+  // Indian grouping: last 3 digits, then pairs
+  let n=Math.abs(Math.round(v*100)/100);
+  let dec=(v%1).toFixed(2).slice(1); // ".XX"
+  let s=Math.floor(n).toString();
+  let result='';
+  if(s.length<=3){ result=s; }
+  else{
+    let last3=s.slice(-3); let rest=s.slice(0,-3);
+    let parts=[]; while(rest.length>2){ parts.unshift(rest.slice(-2)); rest=rest.slice(0,-2); }
+    if(rest) parts.unshift(rest);
+    result=parts.join(',')+','+last3;
+  }
+  return '₹'+result+dec;
+}
+
+// compute safe insurance coverage
+function calcCoverage(subtotal, ins){
+  if(!ins||ins.status!=='Approved') return 0;
+  const limit=ins.coverage_amount||0;
+  const pct=ins.coverage_pct||0;
+  const byPct=Math.round(subtotal*pct/100);
+  const covered=Math.min(subtotal, limit, byPct);
+  return Math.max(0, covered);
+}
+function calcNet(subtotal, covered){ return Math.max(0, subtotal-covered); }
+
+async function rBill(sec){
+  loading(sec);
+  try{
+    const _rawBillPts=await API.get('/patients');
+    const pts=_rawBillPts.sort((a,b)=>{
+      const da=new Date(a.admitted_on||0), db=new Date(b.admitted_on||0);
+      if(db-da!==0) return db-da;
+      const na=parseInt((a.id||'').replace(/\D/g,'')||0);
+      const nb=parseInt((b.id||'').replace(/\D/g,'')||0);
+      return nb-na;
+    });
+    const bills=await Promise.allSettled(pts.map(p=>API.get('/billing/'+p.id)));
+    sec.innerHTML=`<div class="card">
+      <div class="card-head"><span class="card-title">Patient Billing (${pts.length})</span></div>
+      <div style="overflow-x:auto"><table><thead><tr>
+        <th>Patient</th><th>Status</th><th>Diagnosis</th><th>Bill Status</th><th>Insurance</th><th>Action</th>
+      </tr></thead>
+      <tbody>${pts.map((p,i)=>{
+        const b=bills[i].status==='fulfilled'?bills[i].value:null;
+        const ins=b?.insurance_claim;
+        // Fix status: show meaningful label
+        let billBadge='<span class="badge b-gray">No bill</span>';
+        if(b){
+          let statusLabel=b.status;
+          let statusClass=b.status==='Settled'?'b-green':'b-amber';
+          if(b.status==='Pending Payment'&&ins?.status==='Approved'){
+            statusLabel='Settlement Pending'; statusClass='b-blue';
+          }
+          billBadge=`<span class="badge ${statusClass}">${inr(b.net_amount)} — ${statusLabel}</span>`;
+        }
+        const insHtml=ins
+          ?`<span class="badge ${ins.status==='Approved'?'b-green':ins.status==='Rejected'?'b-red':'b-amber'}" style="font-size:10px">${ins.provider_name?.split(' ')[0]||ins.provider} · ${ins.status==='Pending Verification'?'Pending':ins.status}</span>`
+          :'<span class="badge b-gray" style="font-size:10px">None</span>';
+        return `<tr>
+          <td>${pCell(p)}</td>
+          <td><span class="badge ${p.status==='admitted'?'b-blue':'b-gray'}">${p.status}</span></td>
+          <td style="font-size:12px;max-width:120px">${p.primary_dx}</td>
+          <td>${billBadge}</td><td>${insHtml}</td>
+          <td><button class="btn btn-xs btn-primary" onclick="openBill('${p.id}')">Manage</button></td>
+        </tr>`;
+      }).join('')}</tbody></table></div>
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+
+async function openBill(pid){
+  try{
+    _billPid=pid; _billItems=[]; _billPay='cash'; _curBill=null;
+    const p=await API.get('/patients/'+pid);
+    try{ _curBill=await API.get('/billing/'+pid); }catch{}
+    if(_curBill){ _billItems=_curBill.items.map(it=>({name:it.name,amount:it.amount})); _billPay=_curBill.pay_method||'cash'; }
+    refreshBillHeader(p);
+    renderBillItems();
+    document.querySelectorAll('.pay-method').forEach(x=>x.classList.remove('sel'));
+    document.getElementById('pm-'+(_billPay||'cash'))?.classList.add('sel');
+    bTab('charges',document.querySelectorAll('#m-bill .tbb')[0]); OM('m-bill');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+function refreshBillHeader(p){
+  if(!p) return;
+  const ins=_curBill?.insurance_claim;
+  const subtotal=_curBill?.total_amount||0;
+  const covered=calcCoverage(subtotal,ins);
+  const net=calcNet(subtotal,covered);
+  let statusBadge='';
+  if(_curBill){
+    let lbl=_curBill.status; let cls=_curBill.status==='Settled'?'b-green':'b-amber';
+    if(_curBill.status==='Pending Payment'&&ins?.status==='Approved'){lbl='Settlement Pending';cls='b-blue';}
+    statusBadge=` · ${inr(net)} <span class="badge ${cls}">${lbl}</span>`;
+  }
+  if(ins) statusBadge+=` <span class="badge ${ins.status==='Approved'?'b-green':ins.status==='Rejected'?'b-red':'b-amber'}" style="font-size:11px">🏛️ ${ins.status==='Pending Verification'?'Ins. Pending':ins.status}</span>`;
+  document.getElementById('bill-title').textContent='Bill — '+(p.first_name||'')+' '+(p.last_name||'');
+  document.getElementById('bill-pat').innerHTML=`<div style="background:var(--blue-lt);border-radius:var(--r);padding:10px 13px;font-size:13px"><strong>${p.first_name} ${p.last_name}</strong> (${_billPid}) · ${p.primary_dx} · <span class="badge b-${p.severity}">${p.severity}</span>${statusBadge}</div>`;
+}
+
+function renderBillItems(){
+  const subtotal=_billItems.reduce((s,it)=>s+it.amount,0);
+  document.getElementById('bill-items-list').innerHTML=(_billItems.length
+    ?_billItems.map((it,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--surface2);border-radius:var(--r);margin-bottom:6px;font-size:13px">
+        <span>${it.name==='doctor'?'Doctor Charges':it.name}</span>
+        <span style="font-family:var(--mono);font-weight:600">${inr(it.amount)}</span>
+        <button onclick="_billItems.splice(${i},1);renderBillItems()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px;margin-left:8px">×</button>
+      </div>`).join('')
+    :'<div style="color:var(--faint);font-size:12px;padding:8px">No charges added yet.</div>')
+    +(_billItems.length?`<div style="display:flex;justify-content:space-between;padding:8px 10px;font-weight:700;font-size:13px;border-top:1px solid var(--border);margin-top:4px"><span>Subtotal</span><span style="font-family:var(--mono)">${inr(subtotal)}</span></div>`:'');
+}
+
+function addBillItem(){
+  const nameRaw=document.getElementById('bi-name').value.trim();
+  const name=nameRaw.toLowerCase()==='doctor'?'Doctor Charges':nameRaw;
+  const amt=parseFloat(document.getElementById('bi-amt').value);
+  if(!name||!amt||amt<=0){ toast('Enter a valid charge name and positive amount','err'); return; }
+  _billItems.push({name,amount:amt});
+  document.getElementById('bi-name').value=''; document.getElementById('bi-amt').value=''; renderBillItems();
+}
+
+function addQuickCharge(name,amt){ _billItems.push({name,amount:amt}); renderBillItems(); }
+function selPay(m,el){ _billPay=m; document.querySelectorAll('.pay-method').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); }
+
+function renderBillPreview(){
+  const subtotal=_billItems.reduce((s,it)=>s+it.amount,0);
+  const ins=_curBill?.insurance_claim;
+  const covered=calcCoverage(subtotal,ins);
+  const net=calcNet(subtotal,covered);
+  const netLabel=net<=0?'₹0 (Fully Covered by Insurance)':inr(net);
+  document.getElementById('bill-preview-content').innerHTML=`
+    <div style="background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px;font-size:12px;max-width:420px;margin:0 auto">
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="font-size:16px;font-weight:700">MediCare Hub</div>
+        <div style="color:var(--muted);font-size:12px">Patient Bill</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:var(--muted)">Patient ID</span><strong style="font-family:var(--mono)">${_billPid}</strong></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="color:var(--muted)">Payment Method</span><strong>${_billPay.charAt(0).toUpperCase()+_billPay.slice(1)}</strong></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0"/>
+      ${_billItems.map(it=>`<div style="display:flex;justify-content:space-between;padding:4px 0">
+        <span>${it.name==='doctor'?'Doctor Charges':it.name}</span><span style="font-family:var(--mono)">${inr(it.amount)}</span></div>`).join('')}
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0"/>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;font-weight:600"><span>Subtotal</span><span style="font-family:var(--mono)">${inr(subtotal)}</span></div>
+      ${covered>0?`<div style="display:flex;justify-content:space-between;padding:4px 0;color:var(--green)"><span>Insurance Covered</span><span style="font-family:var(--mono)">− ${inr(covered)}</span></div>`:''}
+      <div style="display:flex;justify-content:space-between;padding:10px 12px;margin-top:10px;background:var(--blue-lt);border-radius:var(--r);font-size:15px;font-weight:700;color:var(--blue)">
+        <span>Net Payable</span><span style="font-family:var(--mono)">${netLabel}</span>
+      </div>
+    </div>`;
+}
+
+function renderSettleTab(){
+  const ins=_curBill?.insurance_claim;
+  const subtotal=_curBill?.total_amount||_billItems.reduce((s,it)=>s+it.amount,0);
+  const covered=calcCoverage(subtotal,ins);
+  const net=calcNet(subtotal,covered);
+  const netLabel=net<=0?'₹0 (Fully Covered by Insurance)':inr(net);
+  const isSettled=_curBill?.status==='Settled';
+  if(isSettled){
+    document.getElementById('bill-settle-content').innerHTML=`<div style="text-align:center;padding:28px">
+      <div style="font-size:36px;margin-bottom:8px">✅</div>
+      <div style="font-size:16px;font-weight:700;color:var(--green)">Bill Already Settled</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:6px">${inr(net)} via ${_curBill.pay_method?.charAt(0).toUpperCase()+_curBill.pay_method?.slice(1)}</div>
+    </div>`; return;
+  }
+  let warn='';
+  if(_billPay==='insurance'&&(!ins||ins.status!=='Approved')){
+    warn=`<div style="background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--r);padding:10px 13px;font-size:13px;color:var(--red);margin-bottom:12px">⚠ Insurance must be <strong>Approved</strong> before settling via Insurance. Go to Insurance tab first.</div>`;
+  }
+  // Insurance breakdown
+  let insBreakdown='';
+  if(ins?.status==='Approved'){
+    const limit=ins.coverage_amount||0;
+    const used=covered;
+    const remaining=Math.max(0,limit-used);
+    insBreakdown=`<div style="background:var(--green-lt);border-radius:var(--r);padding:10px 13px;font-size:12px;color:var(--green);margin-bottom:10px">
+      <strong>Insurance Approved</strong> — ${ins.provider_name}<br/>
+      <span style="opacity:.85">Limit: ${inr(limit)} &nbsp;·&nbsp; Used: ${inr(used)} &nbsp;·&nbsp; Remaining: ${inr(remaining)}</span>
+    </div>`;
+  }
+  document.getElementById('bill-settle-content').innerHTML=`${warn}${insBreakdown}
+    <div style="background:var(--surface2);border-radius:var(--r);padding:14px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--border)"><span>Subtotal</span><strong style="font-family:var(--mono)">${inr(subtotal)}</strong></div>
+      ${covered>0?`<div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--border);color:var(--green)"><span>Insurance Covered</span><strong style="font-family:var(--mono)">− ${inr(covered)}</strong></div>`:''}
+      <div style="display:flex;justify-content:space-between;padding:10px 12px;margin-top:10px;background:var(--blue-lt);border-radius:var(--r);font-size:16px;font-weight:700;color:var(--blue)">
+        <span>Net Payable</span><span style="font-family:var(--mono)">${netLabel}</span>
+      </div>
+    </div>
+    <div style="background:var(--amber-lt);border-radius:var(--r);padding:10px 13px;font-size:13px;color:var(--amber);margin-bottom:14px">⚠ Settling is final and cannot be undone.</div>
+    <button class="btn btn-green" style="width:100%;padding:13px;font-size:14px" onclick="settleBill()">✅ Confirm Payment & Settle Bill</button>`;
+}
+
+async function saveBillDraft(){
+  if(!_billPid){ toast('Open a patient bill first','err'); return; }
+  if(!_billItems.length){ toast('Add at least one charge','err'); return; }
+  const hasBadAmt=_billItems.some(it=>!it.amount||it.amount<=0);
+  if(hasBadAmt){ toast('All charge amounts must be greater than 0','err'); return; }
+  try{
+    _curBill=await API.post('/billing/'+_billPid+'/draft',{items:_billItems,pay_method:_billPay});
+    toast('Bill saved!');
+    // Refresh header with current patient
+    try{ const p=await API.get('/patients/'+_billPid); refreshBillHeader(p); }catch{}
+  }catch(e){ toast(e.message,'err'); }
+}
+
+async function settleBill(){
+  if(!_billPid) return;
+  if(_curBill?.status==='Settled'){ toast('Already settled','warn'); return; }
+  if(!confirm('Confirm payment and settle this bill?')) return;
+  try{
+    await API.post('/billing/'+_billPid+'/settle',{pay_method:_billPay});
+    toast('Bill settled! ✅'); CM('m-bill'); go('a-billing');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+
+// ── INSURANCE TAB ──
+async function loadInsuranceTab(){
+  const el=document.getElementById('bill-insurance-content');
+  if(!_billPid){ el.innerHTML='<div style="padding:20px;color:var(--faint);font-size:13px">Open a patient bill first.</div>'; return; }
+  if(!_curBill){ el.innerHTML=`<div style="padding:14px;background:var(--amber-lt);border-radius:var(--r);font-size:13px;color:var(--amber)">⚠ Save bill charges first before adding insurance.</div>`; return; }
+  const ins=_curBill?.insurance_claim;
+  const subtotal=_curBill?.total_amount||0;
+  const covered=calcCoverage(subtotal,ins);
+  const net=calcNet(subtotal,covered);
+  const netLabel=net<=0?'₹0 — Fully Covered':inr(net);
+  el.innerHTML=ins?`
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Current Insurance Claim</div>
+    <div style="background:var(--surface2);border-radius:var(--r);padding:14px;font-size:13px;margin-bottom:12px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div><span style="color:var(--muted);font-size:11px">Provider</span><div style="font-weight:600;margin-top:2px">${ins.provider_name}</div></div>
+        <div><span style="color:var(--muted);font-size:11px">Policy Number</span><div style="font-weight:600;margin-top:2px;font-family:var(--mono);font-size:12px">${ins.policy_number}</div></div>
+        <div><span style="color:var(--muted);font-size:11px">Holder</span><div style="font-weight:600;margin-top:2px">${ins.holder_name||'—'}</div></div>
+        <div><span style="color:var(--muted);font-size:11px">Coverage Limit</span><div style="font-weight:600;margin-top:2px;font-family:var(--mono)">${inr(ins.coverage_amount)} (${ins.coverage_pct}%)</div></div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;align-items:center;gap:10px">
+        <span style="color:var(--muted);font-size:12px">Status:</span>
+        <span class="badge ${ins.status==='Approved'?'b-green':ins.status==='Rejected'?'b-red':'b-amber'}">
+          ${ins.status==='Pending Verification'?'Insurance Pending':ins.status==='Approved'?'Insurance Approved':ins.status}
+        </span>
+      </div>
+      ${ins.notes?`<div style="margin-top:8px;font-size:12px;color:var(--muted)">Notes: ${ins.notes}</div>`:''}
+    </div>
+    ${ins.status==='Approved'?`
+      <div style="background:var(--green-lt);border-radius:var(--r);padding:12px 14px;font-size:13px;margin-bottom:12px">
+        <div style="font-weight:700;color:var(--green);margin-bottom:6px">✅ Claim Approved — Coverage Breakdown</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:12px">
+          <div style="background:#fff;border-radius:6px;padding:8px;text-align:center">
+            <div style="color:var(--muted)">Limit</div><div style="font-weight:700;font-family:var(--mono)">${inr(ins.coverage_amount)}</div>
+          </div>
+          <div style="background:#fff;border-radius:6px;padding:8px;text-align:center">
+            <div style="color:var(--green)">Used</div><div style="font-weight:700;font-family:var(--mono);color:var(--green)">${inr(covered)}</div>
+          </div>
+          <div style="background:#fff;border-radius:6px;padding:8px;text-align:center">
+            <div style="color:var(--muted)">Remaining</div><div style="font-weight:700;font-family:var(--mono)">${inr(Math.max(0,ins.coverage_amount-covered))}</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:space-between;padding:8px 10px;background:#fff;border-radius:6px;font-weight:700">
+          <span style="color:var(--muted)">Net Payable by Patient</span>
+          <span style="color:var(--blue);font-family:var(--mono)">${netLabel}</span>
+        </div>
+      </div>`:''}
+    ${ins.status==='Pending Verification'?`
+      <div style="display:flex;gap:10px;margin-bottom:12px">
+        <button class="btn btn-green" style="flex:1;padding:10px" onclick="approveInsurance()">✅ Approve Claim</button>
+        <button class="btn btn-red"   style="flex:1;padding:10px" onclick="rejectInsurance()">❌ Reject Claim</button>
+      </div>`:''}
+    ${ins.status==='Rejected'?`<div style="background:#fee2e2;border-radius:var(--r);padding:10px 13px;font-size:13px;color:var(--red);margin-bottom:12px">❌ Claim rejected. Full amount ${inr(subtotal)} payable by patient.</div>`:''}
+    <button class="btn btn-sm" onclick="openInsuranceModal()">📝 Update Claim</button>
+  `:`<div style="padding:32px;text-align:center">
+      <div style="font-size:40px;margin-bottom:12px">🏛️</div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px">No Insurance Claim Filed</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Total bill: <strong>${inr(subtotal)}</strong></div>
+      <button class="btn btn-primary" onclick="openInsuranceModal()">+ File Insurance Claim</button>
+    </div>`;
+}
+
+function openInsuranceModal(){
+  const ins=_curBill?.insurance_claim;
+  const subtotal=_curBill?.total_amount||0;
+  document.getElementById('ins-pat-info').innerHTML=`<div style="background:var(--blue-lt);border-radius:var(--r);padding:9px 13px;font-size:13px">Patient: <strong>${_billPid}</strong> · Total Bill: <strong style="font-family:var(--mono)">${inr(subtotal)}</strong></div>`;
+  if(ins){
+    document.getElementById('ins-provider').value=ins.provider||'star';
+    document.getElementById('ins-policy').value=ins.policy_number||'';
+    document.getElementById('ins-holder').value=ins.holder_name||'';
+    document.getElementById('ins-coverage').value=ins.coverage_amount||'';
+    document.getElementById('ins-pct').value=ins.coverage_pct||80;
+    document.getElementById('ins-notes').value=ins.notes||'';
+  }
+  OM('m-insurance');
+}
+
+async function submitInsurance(){
+  const policy=document.getElementById('ins-policy').value.trim();
+  const coverage=parseFloat(document.getElementById('ins-coverage').value);
+  if(!policy||!coverage||coverage<=0){ toast('Policy number and valid coverage amount required','err'); return; }
+  const subtotal=_curBill?.total_amount||0;
+  if(coverage>subtotal*10){ toast('Coverage amount seems unusually high. Please check.','warn'); }
+  try{
+    await API.post('/billing/'+_billPid+'/insurance',{
+      provider:document.getElementById('ins-provider').value,
+      policy_number:policy,
+      holder_name:document.getElementById('ins-holder').value||null,
+      coverage_amount:coverage,
+      coverage_pct:parseFloat(document.getElementById('ins-pct').value)||80,
+      notes:document.getElementById('ins-notes').value||null,
+    });
+    CM('m-insurance'); toast('Insurance claim filed!');
+    try{ _curBill=await API.get('/billing/'+_billPid); }catch{}
+    loadInsuranceTab();
+    try{ const p=await API.get('/patients/'+_billPid); refreshBillHeader(p); }catch{}
+  }catch(e){ toast(e.message,'err'); }
+}
+
+async function approveInsurance(){
+  if(!confirm('Approve this insurance claim?')) return;
+  try{
+    _curBill=await API.post('/billing/'+_billPid+'/insurance/approve');
+    toast('Insurance claim approved! ✅');
+    loadInsuranceTab();
+    try{ const p=await API.get('/patients/'+_billPid); refreshBillHeader(p); }catch{}
+  }catch(e){ toast(e.message,'err'); }
+}
+
+async function rejectInsurance(){
+  if(!confirm('Reject this insurance claim? Patient pays full amount.')) return;
+  toast('Claim rejected. Please collect full payment from patient.','warn');
+  // Update UI only (no reject endpoint in backend)
+  if(_curBill?.insurance_claim) _curBill.insurance_claim.status='Rejected';
+  loadInsuranceTab();
+}
+
+function bTab(id,btn){
+  document.querySelectorAll('#m-bill .tc').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('#m-bill .tbb').forEach(t=>t.classList.remove('active'));
+  document.getElementById('btc-'+id)?.classList.add('active'); btn?.classList.add('active');
+}
+
+
+// ── TRANSFER ──
+let _transferPid='';
+
+async function openTransfer(pid){
+  _transferPid=pid;
+  try{
+    const p=await API.get('/patients/'+pid);
+    document.getElementById('transfer-title').textContent='Transfer — '+p.first_name+' '+p.last_name;
+    document.getElementById('transfer-pat-info').innerHTML=`<div style="background:var(--blue-lt);border-radius:var(--r);padding:10px 13px;font-size:13px">
+      <strong>${p.first_name} ${p.last_name}</strong> (${p.id}) · 
+      <span class="badge b-${p.severity}">${p.severity}</span> · 
+      Current: <strong>${p.ward||'—'} / ${p.bed_num||'—'}</strong>
+    </div>`;
+    document.getElementById('tr-ward').value='';
+    document.getElementById('tr-bed').innerHTML='<option value="">— Select Ward First —</option>';
+    document.getElementById('tr-notes').value='';
+    OM('m-transfer');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+async function openTransferFromDetail(){
+  const id=window._viewingPatId;
+  if(!id) return;
+  CM('m-patdetail');
+  await openTransfer(id);
+}
+
+async function loadBedsForWard(ward){
+  const sel=document.getElementById('tr-bed');
+  if(!ward){ sel.innerHTML='<option value="">— Select Ward First —</option>'; return; }
+  sel.innerHTML='<option value="">Loading...</option>';
+  try{
+    const beds=await API.get('/beds?status=free');
+    const wbeds=beds.filter(b=>b.ward===ward);
+    sel.innerHTML=wbeds.length
+      ?wbeds.map(b=>`<option value="${b.num}">${b.num}</option>`).join('')
+      :'<option value="">No free beds in this ward</option>';
+  }catch(e){ sel.innerHTML='<option value="">Error loading beds</option>'; }
+}
+
+async function confirmTransfer(){
+  const ward=document.getElementById('tr-ward').value;
+  const bed=document.getElementById('tr-bed').value;
+  const reason=document.getElementById('tr-reason').value;
+  if(!ward||!bed){ toast('Select ward and bed','err'); return; }
+  if(bed==='No free beds in this ward'||bed===''){ toast('No free bed selected','err'); return; }
+  try{
+    const r=await API.post('/patients/'+_transferPid+'/transfer',{
+      new_ward:ward, new_bed:bed, reason, notes:document.getElementById('tr-notes').value||null
+    });
+    CM('m-transfer'); toast(r.message+' ✅'); go('a-patients');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// ── STAFF ──
+async function rStaff(sec){
+  loading(sec);
+  try{
+    const staff=await API.get('/staff');
+    sec.innerHTML=`<div class="card">
+      <div class="card-head"><span class="card-title">Staff Directory (${staff.length})</span><button class="btn btn-sm btn-primary" onclick="OM('m-staff')">+ Add Staff</button></div>
+      <div style="overflow-x:auto"><table><thead><tr><th onclick="sT(this,0)">Name</th><th>Role</th><th>Department</th><th>Email</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${staff.map(s=>`<tr>
+        <td><strong>${s.name}</strong></td>
+        <td><span class="badge ${s.role==='Doctor'?'b-blue':s.role==='Nurse'?'b-teal':'b-purple'}">${s.role}</span></td>
+        <td>${s.dept}</td><td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${s.email||'—'}</td><td style="font-size:12px">${s.ph||'—'}</td>
+        <td><button onclick="toggleSt('${s.id}','${s.status}')" class="badge ${s.status==='On Duty'?'b-green':'b-gray'}" style="cursor:pointer;border:none;font-family:var(--font)">${s.status} ↺</button></td>
+        <td><button class="btn btn-xs btn-red" onclick="removeSt('${s.id}','${s.name}')">Remove</button></td>
+      </tr>`).join('')}</tbody></table></div>
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+async function toggleSt(id,cur){
+  try{ await API.patch('/staff/'+id+'/status',{status:cur==='On Duty'?'Off Duty':'On Duty'}); toast('Status updated'); go('a-staff'); }catch(e){ toast(e.message,'err'); }
+}
+async function removeSt(id,name){
+  if(!confirm('Remove '+name+'?'))return;
+  try{ await API.delete('/staff/'+id); toast(name+' removed'); go('a-staff'); }catch(e){ toast(e.message,'err'); }
+}
+function sfRoleChange(sel){ document.getElementById('sf-creds').style.display=(sel.value==='Doctor'||sel.value==='Nurse')?'':'none'; }
+async function addStaff(){
+  const name=document.getElementById('sf-name').value.trim(), role=document.getElementById('sf-role').value;
+  if(!name){ toast('Enter staff name','err'); return; }
+  const body={name,role,dept:document.getElementById('sf-dept').value.trim()||role,email:document.getElementById('sf-email').value||null,ph:document.getElementById('sf-phone').value||null,status:document.getElementById('sf-status').value};
+  if(role==='Doctor'||role==='Nurse'){
+    body.username=document.getElementById('sf-uname').value.trim();
+    body.password=document.getElementById('sf-pass').value.trim()||'doc123';
+    if(!body.username){ toast('Enter username','err'); return; }
+  }
+  try{ const r=await API.post('/staff',body); CM('m-staff'); toast(r.message); go('a-staff'); }catch(e){ toast(e.message,'err'); }
+}
+
+// ── NOTIFICATIONS ──
+async function rNotifs(sec){
+  loading(sec);
+  try{
+    const notifs=await API.get('/notifications');
+    sec.innerHTML=`<div class="g2">
+      <div class="card">
+        <div class="card-head"><span class="card-title">Send Notification</span></div>
+        <div style="padding:18px">
+          <div class="form-row"><div class="mfg"><label>Recipients</label><select id="nto"><option value="all">All Staff & Patients</option><option value="doctor">All Doctors</option><option value="nurse">All Nurses</option><option value="patient">All Patients</option></select></div></div>
+          <div class="form-row"><div class="mfg"><label>Title *</label><input id="ntit" placeholder="Notification title"/></div></div>
+          <div class="form-row"><div class="mfg"><label>Message *</label><textarea id="nmsg" rows="4"></textarea></div></div>
+          <div class="form-row c2"><div class="mfg"><label>Priority</label><select id="npri"><option>Normal</option><option>High</option><option>Urgent</option></select></div></div>
+          <button class="btn btn-primary" onclick="sendBcast()">Send Notification</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Log (${notifs.length})</span><button class="btn btn-sm btn-red" onclick="clearAllNotifs()">Clear All</button></div>
+        <div style="max-height:400px;overflow-y:auto">${notifs.length?notifs.map(n=>`<div class="ni"><div class="ni-ico" style="background:var(--blue-lt)">${svg('bell','#1a56db')}</div><div class="ni-body"><div class="ni-title">${n.title}</div><div class="ni-text">${n.body.substring(0,70)}...</div><div class="ni-meta">To:${n.to_role} | ${n.from_name} | ${fmtDt(n.created_at)}</div></div></div>`).join(''):'<div style="padding:20px;text-align:center;color:var(--faint);font-size:13px">No notifications</div>'}</div>
+      </div>
+    </div>`;
+  }catch(e){ sec.innerHTML=errBox(e); }
+}
+async function sendBcast(){
+  const title=document.getElementById('ntit')?.value.trim(), body=document.getElementById('nmsg')?.value.trim();
+  if(!title||!body){ toast('Enter title and message','err'); return; }
+  try{ await API.post('/notifications/send',{to_role:document.getElementById('nto').value,title,body,priority:document.getElementById('npri').value,link_to:''}); toast('Sent!'); go('a-notifs'); }catch(e){ toast(e.message,'err'); }
+}
+async function clearAllNotifs(){ if(!confirm('Clear all?'))return; try{ await API.delete('/notifications'); toast('Cleared'); go('a-notifs'); }catch(e){ toast(e.message,'err'); } }
+
+go('a-dash');
+</script>
+{% endraw %}
+</body>
+</html>

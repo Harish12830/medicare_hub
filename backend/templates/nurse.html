@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MediCare Hub — Nurse</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="/static/medicare_shared.js"></script>
+</head>
+<body style="display:flex;min-height:100vh">
+<aside class="sidebar">
+  <div class="sb-logo"><div class="sb-logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div><div class="sb-logo-name">MediCare Hub</div><div class="sb-logo-ver">Nurse Portal</div></div></div>
+  <div class="sb-role" id="sb-role"></div>
+  <nav class="sb-nav" id="sb-nav"></nav>
+  <div class="sb-footer"><div class="sb-user"><div class="sb-av" id="sb-av"></div><div><div class="sb-uname" id="sb-un"></div><div class="sb-urole" id="sb-ur"></div></div><button class="sb-out" onclick="clearSession();location.href='/login'">Exit</button></div></div>
+</aside>
+<div class="main">
+  <div class="topbar">
+    <div class="tb-left"><h1 id="ptitle">Dashboard</h1><p id="psub"></p></div>
+    <div class="tb-right">
+      <div class="notif-btn" onclick="showNotifModal(CU,'nurse',go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><div class="ndot" id="ndot"></div></div>
+    </div>
+  </div>
+  <div class="content" id="ca"></div>
+</div>
+
+<!-- MODAL: Vitals -->
+<div class="mbg" id="m-vit">
+  <div class="modal">
+    <div class="mhead"><h3 id="vit-title">Record Vitals</h3><button class="mclose" onclick="CM('m-vit')">×</button></div>
+    <div class="mbody">
+      <div id="vit-info" style="margin-bottom:13px"></div>
+      <div class="form-row c2"><div class="mfg"><label>Blood Pressure *</label><input id="v-bp" placeholder="120/80"/></div><div class="mfg"><label>Heart Rate (bpm) *</label><input id="v-hr" type="number"/></div></div>
+      <div class="form-row c2"><div class="mfg"><label>SpO₂ (%) *</label><input id="v-spo2" type="number"/></div><div class="mfg"><label>Temperature (°C) *</label><input id="v-temp" type="number" step="0.1"/></div></div>
+      <div class="form-row c2"><div class="mfg"><label>Respiratory Rate</label><input id="v-rr" type="number" placeholder="breaths/min"/></div><div class="mfg"><label>Blood Sugar (mg/dL)</label><input id="v-bs" type="number"/></div></div>
+      <div class="form-row"><div class="mfg"><label>Nurse Notes</label><textarea id="v-nt" placeholder="Observations..."></textarea></div></div>
+      <div style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="v-alert" checked style="width:14px;height:14px;cursor:pointer"/><label for="v-alert" style="font-size:13px;color:var(--muted);cursor:pointer">Alert attending doctor if abnormal values</label></div>
+    </div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-vit')">Cancel</button><button class="btn btn-teal" onclick="saveVitals()">Submit Vitals</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Mark Administered -->
+<div class="mbg" id="m-markdone">
+  <div class="modal">
+    <div class="mhead"><h3 id="md-title">Mark Medication Administered</h3><button class="mclose" onclick="CM('m-markdone')">×</button></div>
+    <div class="mbody">
+      <div id="md-info" style="margin-bottom:14px"></div>
+      <div class="mfg" style="margin-bottom:12px">
+        <label>Time of Administration</label>
+        <input id="md-time" type="datetime-local"/>
+      </div>
+      <div class="mfg">
+        <label>Nurse Observations (sent to doctor)</label>
+        <textarea id="md-note" rows="3" placeholder="Patient's reaction, any side effects observed, time of administration, other notes..."></textarea>
+      </div>
+    </div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-markdone')">Cancel</button><button class="btn btn-green" onclick="doMarkDone()">✅ Confirm Administered</button></div>
+  </div>
+</div>
+
+<!-- MODAL: Nurse Update to Doctor -->
+<div class="mbg" id="m-nurseupdate">
+  <div class="modal">
+    <div class="mhead"><h3 id="nu-title">Update Doctor</h3><button class="mclose" onclick="CM('m-nurseupdate')">×</button></div>
+    <div class="mbody">
+      <div id="nu-info" style="margin-bottom:13px"></div>
+      <div class="mfg" style="margin-bottom:12px">
+        <label>Update Type</label>
+        <select id="nu-type">
+          <option>Progress Update</option>
+          <option>Side Effect Observed</option>
+          <option>Patient Refused Medication</option>
+          <option>Dosage Query</option>
+          <option>Vitals Change After Medication</option>
+          <option>Medication Given Successfully</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="mfg">
+        <label>Message to Doctor *</label>
+        <textarea id="nu-msg" rows="4" placeholder="Describe the update in detail..."></textarea>
+      </div>
+    </div>
+    <div class="mfoot"><button class="btn" onclick="CM('m-nurseupdate')">Cancel</button><button class="btn btn-primary" onclick="sendNurseUpdate()">📤 Send Update to Doctor</button></div>
+  </div>
+</div>
+
+{% raw %}
+<script>
+const sess=getSession();
+if(!sess||sess.cr!=='nurse'){location.href='/login';}
+const CU=sess.cu;
+// Refresh CU from live STAFF (supports newly-added nurses)
+if(typeof getStaffById==='function'){const _s=getStaffById(CU.id);if(_s){CU.name=_s.name;CU.dept=_s.dept||_s.ward||'';}}  
+window._curPage='n-dash';
+
+const NAV=[
+  {pg:'n-dash',lbl:'Dashboard',ico:'grid',sec:'Overview'},
+  {pg:'n-orders',lbl:'Doctor Orders',ico:'file',sec:'Tasks'},
+  {pg:'n-vitals',lbl:'Record Vitals',ico:'heart',sec:'Tasks'},
+  {pg:'n-meds',lbl:'Administer Meds',ico:'pill',sec:'Tasks'},
+  {pg:'n-inbox',lbl:'Inbox',ico:'bell',sec:'Messages'},
+];
+buildSidebar(NAV,'nurse',CU);
+
+function OM(id){document.getElementById(id)?.classList.add('open');}
+function CM(id){document.getElementById(id)?.classList.remove('open');}
+document.querySelectorAll('.mbg').forEach(b=>b.addEventListener('click',e=>{if(e.target===b)b.classList.remove('open');}));
+
+const TITLES={'n-dash':'Dashboard','n-orders':'Doctor Orders','n-vitals':'Record Vitals','n-meds':'Administer Medications','n-inbox':'Inbox'};
+const SUBS={'n-dash':'Your shift summary','n-orders':'Doctor diagnoses and treatment plans for your patients','n-vitals':'Record and submit patient vitals to the attending doctor','n-meds':'Administer prescribed medications and report to doctor','n-inbox':'Messages from doctors and admin'};
+
+function go(pg){
+  window._curPage=pg;markActiveNav(pg);
+  document.getElementById('ptitle').textContent=TITLES[pg]||pg;
+  document.getElementById('psub').textContent=SUBS[pg]||'';
+  const R={'n-dash':rDash,'n-orders':rOrders,'n-vitals':rVit,'n-meds':rMeds,'n-inbox':rInbox};
+  document.getElementById('ca').innerHTML='<div id="ms" style="animation:fadeIn .2s ease"></div>';
+  if(R[pg])R[pg](document.getElementById('ms'));
+  refreshDot(CU,'nurse');
+}
+
+function handleNClick(id,lk){const n=NOTIFS.find(x=>x.id===id);if(n)n.read=true;saveDB();refreshDot(CU,'nurse');document.getElementById('__notif_modal')?.classList.remove('open');if(lk)go(lk);}
+
+function nurPats(){return PATIENTS.filter(p=>p.nur===CU.id&&p.status==='admitted');}
+
+// ── DASHBOARD ──
+function rDash(sec){
+  const pts=nurPats();const pending=pts.flatMap(p=>p.rx.filter(r=>!r.given)).length;const unread=NOTIFS.filter(n=>(n.to===CU.id||n.toRole==='nurse')&&!n.read).length;
+  sec.innerHTML=`
+  <div class="stat-grid">
+    <div class="stat-card sc-blue"><div class="sc-icon" style="background:#e8f0fe">${svg('users','#1a56db')}</div><div class="sc-val" style="color:#1a56db">${pts.length}</div><div class="sc-label">My Patients</div></div>
+    <div class="stat-card sc-red"><div class="sc-icon" style="background:#fee2e2">${svg('alert','#dc2626')}</div><div class="sc-val" style="color:#dc2626">${pts.filter(p=>p.sev==='critical').length}</div><div class="sc-label">Critical</div></div>
+    <div class="stat-card sc-amber" onclick="go('n-meds')"><div class="sc-icon" style="background:#fef3c7">${svg('pill','#b45309')}</div><div class="sc-val" style="color:#b45309">${pending}</div><div class="sc-label">Pending Meds</div><div class="sc-sub" style="color:#b45309">Click to administer</div></div>
+    <div class="stat-card sc-blue" onclick="go('n-inbox')"><div class="sc-icon" style="background:#ede9fe">${svg('bell','#6d28d9')}</div><div class="sc-val" style="color:#6d28d9">${unread}</div><div class="sc-label">Unread Orders</div><div class="sc-sub" style="color:#6d28d9">Click to view</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-head"><span class="card-title">My Ward Patients</span></div>
+      <table><thead><tr><th>Patient</th><th>Severity</th><th>Ward/Bed</th><th>Doctor</th><th>Pending Meds</th><th>Last Vitals</th><th>Action</th></tr></thead>
+      <tbody>${pts.map(p=>`<tr><td>${pCell(p)}</td><td><span class="badge b-${p.sev}">${p.sev}</span></td><td>${p.ward}/${p.bed}</td><td style="font-size:12px">${dName(p.doc)}</td><td><span class="badge ${p.rx.filter(r=>!r.given).length?'b-amber':'b-green'}">${p.rx.filter(r=>!r.given).length} pending</span></td><td style="font-size:12px">${p.vitals.length?p.vitals[p.vitals.length-1].time:'Never'}</td><td><button class="btn btn-xs btn-teal" onclick="openVit('${p.id}')">Vitals</button></td></tr>`).join('')}</tbody></table>
+    </div>
+    <div>
+      <div class="card mb4"><div class="card-head"><span class="card-title">Recent Doctor Orders</span><button class="btn btn-xs" onclick="go('n-orders')">View All →</button></div>
+        <div style="max-height:200px;overflow-y:auto">${NOTIFS.filter(n=>n.to===CU.id||n.toRole==='nurse').slice().reverse().slice(0,4).map(n=>`<div class="ni ${!n.read?'unread':''}"><div class="ni-ico" style="background:var(--purple-lt)">${svg('file','#6d28d9')}</div><div class="ni-body"><div class="ni-title">${n.title}</div><div class="ni-text">${n.body.substring(0,70)}...</div><div class="ni-meta">${n.fn}|${n.time}</div></div></div>`).join('')||'<div style="padding:14px;text-align:center;color:var(--faint);font-size:13px">No orders</div>'}</div>
+      </div>
+      <div class="card"><div class="card-head"><span class="card-title">Pending Medications</span><button class="btn btn-xs btn-primary" onclick="go('n-meds')">Administer →</button></div>
+        <div style="max-height:180px;overflow-y:auto">${pts.flatMap(p=>p.rx.filter(r=>!r.given).map(r=>({...r,pn:p.fn+' '+p.ln}))).slice(0,6).map(r=>`<div class="act-item"><div class="act-dot" style="background:var(--amber)"></div><div><div class="act-text"><strong>${r.med}</strong> ${r.dos} for ${r.pn}</div><div class="act-time">${r.freq}</div></div></div>`).join('')||'<div style="padding:14px;text-align:center;color:var(--faint);font-size:13px">No pending meds</div>'}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── DOCTOR ORDERS ──
+function rOrders(sec){
+  const pts=nurPats();const orders=pts.flatMap(p=>p.diagnoses.map(d=>({...d,pn:p.fn+' '+p.ln,pid:p.id,sev:p.sev,ward:p.ward,bed:p.bed})));
+  sec.innerHTML=`<div class="card"><div class="card-head"><span class="card-title">Doctor Orders & Diagnoses (${orders.length})</span></div>
+  ${orders.length?orders.sort((a,b)=>(b.ts||0)-(a.ts||0)).map(o=>`
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div style="font-weight:700">${o.pn} <span class="badge b-${o.sev}" style="margin-left:7px">${o.sev}</span></div>
+      <div style="font-size:12px;color:var(--muted)">${o.date} | Dr. ${o.doc}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;margin-bottom:7px">
+      <div><span style="color:var(--muted)">Diagnosis:</span> <strong>${o.dx}</strong></div>
+      <div><span style="color:var(--muted)">Severity:</span> <span class="badge b-${o.sev}">${o.sev}</span></div>
+      ${o.plan?`<div style="grid-column:1/-1"><span style="color:var(--muted)">Treatment Plan:</span> ${o.plan}</div>`:''}
+      ${o.notes?`<div style="grid-column:1/-1"><span style="color:var(--muted)">Clinical Notes:</span> ${o.notes}</div>`:''}
+    </div>
+    ${o.labs?`<span class="badge b-teal">Labs: ${o.labs}</span> `:''}
+    ${o.fu?`<span style="font-size:12px;color:var(--blue)">Follow-up: ${o.fu}</span>`:''}
+    <div style="margin-top:8px;font-size:12px;color:var(--muted)">Ward/Bed: ${o.ward}/${o.bed}</div>
+  </div>`).join(''):'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No doctor orders yet</div>'}
+  </div>`;
+}
+
+// ── RECORD VITALS ──
+let vitPat_=null;
+function rVit(sec){
+  const pts=nurPats();
+  sec.innerHTML=`<div class="g2">
+    <div class="card"><div class="card-head"><span class="card-title">Record Vitals — Select Patient</span></div>
+      <table><thead><tr><th>Patient</th><th>Severity</th><th>Last Recorded</th><th>Action</th></tr></thead>
+      <tbody>${pts.map(p=>`<tr><td>${pCell(p)}</td><td><span class="badge b-${p.sev}">${p.sev}</span></td><td style="font-size:12px">${p.vitals.length?p.vitals[p.vitals.length-1].time:'Never recorded'}</td><td><button class="btn btn-xs btn-teal" onclick="openVit('${p.id}')">Record Now</button></td></tr>`).join('')}</tbody></table>
+    </div>
+    <div class="card" style="height:fit-content"><div class="card-head"><span class="card-title">Vitals History</span></div>
+      <div style="max-height:400px;overflow-y:auto">${pts.flatMap(p=>p.vitals.map(v=>({...v,pn:p.fn+' '+p.ln}))).sort((a,b)=>b.ts-a.ts).slice(0,12).map(v=>`<div class="ni"><div class="ni-ico" style="background:var(--teal-lt)">${svg('heart','#0891b2')}</div><div class="ni-body"><div class="ni-title">${v.pn}</div><div class="ni-text">BP:${v.bp}|HR:${v.hr}|SpO₂:${v.spo2}%|Temp:${v.temp}°C</div><div class="ni-meta">${v.time}</div></div></div>`).join('')||'<div style="padding:20px;text-align:center;color:var(--faint);font-size:13px">No records</div>'}</div>
+    </div>
+  </div>`;
+}
+function openVit(id){
+  vitPat_=PATIENTS.find(p=>p.id===id);if(!vitPat_)return;const p=vitPat_;
+  document.getElementById('vit-title').textContent='Vitals: '+p.fn+' '+p.ln;
+  document.getElementById('vit-info').innerHTML=`<div style="background:var(--teal-lt);border-radius:var(--r);padding:9px 13px;font-size:13px"><strong>${p.fn} ${p.ln}</strong> · ${p.ward}/${p.bed} · <span class="badge b-${p.sev}">${p.sev}</span> · Dr. ${dName(p.doc)}</div>`;
+  ['v-bp','v-hr','v-spo2','v-temp','v-rr','v-bs','v-nt'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
+  document.getElementById('v-alert').checked=true;
+  OM('m-vit');
+}
+function saveVitals(){
+  const p=vitPat_;if(!p)return;
+  const bp=document.getElementById('v-bp').value.trim(),hr=document.getElementById('v-hr').value.trim(),spo2=document.getElementById('v-spo2').value.trim(),temp=document.getElementById('v-temp').value.trim();
+  if(!bp||!hr||!spo2||!temp){toast('Fill BP, HR, SpO₂ and Temp','err');return;}
+  const v={id:'V'+Date.now(),bp,hr,spo2,temp,rr:document.getElementById('v-rr').value,bs:document.getElementById('v-bs').value,nt:document.getElementById('v-nt').value,time:nowStr(),ts:Date.now(),nurse:CU.name};
+  p.vitals.push(v);saveDB();
+  const isCrit=parseInt(spo2)<94||parseFloat(temp)>38.5||parseInt(hr)>120||parseInt(hr)<50;
+  if(document.getElementById('v-alert').checked){
+    pushN(p.doc,'doctor',CU.id,CU.name,(isCrit?'⚠️ ALERT — ':'')+'Vitals: '+p.fn+' '+p.ln,'BP:'+bp+' | HR:'+hr+'bpm | SpO₂:'+spo2+'% | Temp:'+temp+'°C'+(v.rr?' | Resp:'+v.rr+'/min':'')+(v.bs?' | Sugar:'+v.bs+'mg/dL':'')+(v.nt?'\nNurse Notes: '+v.nt:''),isCrit?'Urgent':'Normal','d-vitals');
+  }
+  addAct('Vitals recorded for '+p.fn+' '+p.ln+' by '+CU.name,'#0891b2');
+  CM('m-vit');toast('Vitals submitted'+(isCrit?' — ALERT sent to doctor!':'!'));go(window._curPage||'n-vitals');
+}
+
+// ── ADMINISTER MEDS ──
+let _mdPid='',_mdRxId='',_nuPid='',_nuRxId='';
+function rMeds(sec){
+  const pts=nurPats();
+  const allRx=pts.flatMap(p=>p.rx.map(r=>({...r,pn:p.fn+' '+p.ln,pid:p.id,sev:p.sev,ward:p.ward,bed:p.bed,docId:p.doc,docName:dName(p.doc),diagnosis:p.dx})));
+  const pending=allRx.filter(r=>!r.given);const done=allRx.filter(r=>r.given);
+  sec.innerHTML=`
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+    <div class="stat-card sc-amber" style="padding:13px 16px"><div class="sc-val" style="color:var(--amber);font-size:22px">${pending.length}</div><div class="sc-label">Pending Medications</div></div>
+    <div class="stat-card sc-green" style="padding:13px 16px"><div class="sc-val" style="color:var(--green);font-size:22px">${done.length}</div><div class="sc-label">Administered</div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="card-title">Medication Administration Sheet</span><span class="badge b-amber">${pending.length} pending</span></div>
+    ${allRx.length?allRx.map(r=>`
+    <div style="padding:15px 17px;border-bottom:1px solid var(--border);background:${r.given?'#f0fff4':'#fff'}">
+      <!-- Header row -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div style="flex:1">
+          <!-- Medicine name and status -->
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="font-size:16px;font-weight:700">${r.med}</div>
+            <span class="badge b-blue">${r.dos}</span>
+            <span class="badge ${r.given?'b-green':'b-amber'}">${r.given?'✅ Administered':'⏳ Pending'}</span>
+          </div>
+          <!-- Doctor order details -->
+          <div style="background:var(--surface2);border-radius:var(--r);padding:10px 12px;margin-bottom:8px">
+            <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Doctor's Order</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;font-size:12px">
+              <div><span style="color:var(--muted);display:block;font-size:10px">Route</span><strong>${r.route||'Oral'}</strong></div>
+              <div><span style="color:var(--muted);display:block;font-size:10px">Frequency</span><strong>${r.freq}</strong></div>
+              <div><span style="color:var(--muted);display:block;font-size:10px">Duration</span><strong>${r.dur}</strong></div>
+              <div><span style="color:var(--muted);display:block;font-size:10px">Prescribed</span><strong>${r.date}</strong></div>
+            </div>
+            ${r.nt?`<div style="margin-top:8px;padding:6px 9px;background:var(--amber-lt);border-radius:5px;font-size:12px;color:var(--amber)"><strong>Doctor's Note:</strong> ${r.nt}</div>`:''}
+          </div>
+          <!-- Patient info -->
+          <div style="display:flex;gap:12px;font-size:12px;color:var(--muted);flex-wrap:wrap">
+            <span>👤 <strong style="color:var(--text)">${r.pn}</strong></span>
+            <span>🏥 ${r.ward}/${r.bed}</span>
+            <span>🩺 ${r.docName}</span>
+            <span>Dx: ${r.diagnosis}</span>
+          </div>
+          <!-- If administered, show details -->
+          ${r.given?`<div style="margin-top:8px;background:var(--green-lt);border-radius:var(--r);padding:8px 11px;font-size:12px">
+            <strong style="color:var(--green)">✅ Administered</strong> at ${r.givenAt||'—'} by ${r.givenBy||'Nurse'}
+            ${r.adminNote?`<div style="color:var(--muted);margin-top:4px">Note: ${r.adminNote}</div>`:''}
+          </div>`:''}
+        </div>
+        <!-- Action buttons -->
+        <div style="display:flex;flex-direction:column;gap:7px;flex-shrink:0;align-items:flex-end">
+          ${!r.given?`
+          <button class="btn btn-green btn-sm" onclick="openMarkDone('${r.pid}','${r.id}')">✅ Mark Administered</button>
+          <button class="btn btn-sm" onclick="openNurseUpdate('${r.pid}','${r.id}')">💬 Update Doctor</button>`:`
+          <button class="btn btn-sm" onclick="openNurseUpdate('${r.pid}','${r.id}')">📋 Send Report</button>`}
+        </div>
+      </div>
+    </div>`).join(''):'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No prescriptions for your ward patients</div>'}
+  </div>`;
+}
+
+function openMarkDone(pid,rxId){
+  _mdPid=pid;_mdRxId=rxId;
+  const p=PATIENTS.find(x=>x.id===pid);const r=p?.rx.find(x=>x.id===rxId);if(!r)return;
+  document.getElementById('md-title').textContent='Mark Administered: '+r.med;
+  document.getElementById('md-info').innerHTML=`<div style="background:var(--green-lt);border-radius:var(--r);padding:11px 13px;font-size:13px">
+    <div style="font-weight:700">${r.med} <span class="badge b-blue" style="margin-left:6px">${r.dos}</span></div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">For: ${p.fn} ${p.ln} · ${r.route} · ${r.freq} · ${r.dur}</div>
+    ${r.nt?`<div style="margin-top:6px;font-size:12px;background:var(--amber-lt);padding:5px 8px;border-radius:5px;color:var(--amber)">Doctor's note: ${r.nt}</div>`:''}
+  </div>`;
+  // Set default time to now
+  const now=new Date();now.setMinutes(now.getMinutes()-now.getTimezoneOffset());
+  document.getElementById('md-time').value=now.toISOString().slice(0,16);
+  document.getElementById('md-note').value='';
+  OM('m-markdone');
+}
+function doMarkDone(){
+  const p=PATIENTS.find(x=>x.id===_mdPid);const r=p?.rx.find(x=>x.id===_mdRxId);if(!r)return;
+  const givenTime=document.getElementById('md-time').value;
+  const note=document.getElementById('md-note').value.trim();
+  r.given=true;r.givenAt=givenTime?new Date(givenTime).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):nowStr();r.givenBy=CU.name;r.adminNote=note;
+  saveDB();
+  // Detailed report to doctor
+  const report=[
+    'MEDICATION ADMINISTRATION REPORT',
+    '─'.repeat(32),
+    'Patient  : '+p.fn+' '+p.ln+' ('+p.id+')',
+    'Ward/Bed : '+p.ward+'/'+p.bed,
+    'Medicine : '+r.med+' '+r.dos,
+    'Route    : '+(r.route||'Oral'),
+    'Frequency: '+r.freq,
+    'Duration : '+r.dur,
+    '─'.repeat(32),
+    'Administered at: '+r.givenAt,
+    'Administered by: '+CU.name,
+    note?'Nurse Observations:\n'+note:'No additional observations.',
+  ].join('\n');
+  pushN(p.doc,'doctor',CU.id,CU.name,'✅ Med Given: '+r.med+' — '+p.fn+' '+p.ln,report,'High','d-rx');
+  addAct(r.med+' administered to '+p.fn+' '+p.ln+' by '+CU.name,'#15803d');
+  CM('m-markdone');toast(r.med+' marked administered & report sent to '+dName(p.doc)+'!');go('n-meds');
+}
+
+function openNurseUpdate(pid,rxId){
+  _nuPid=pid;_nuRxId=rxId;
+  const p=PATIENTS.find(x=>x.id===pid);const r=p?.rx.find(x=>x.id===rxId);if(!r)return;
+  document.getElementById('nu-title').textContent='Update Doctor — '+r.med;
+  document.getElementById('nu-info').innerHTML=`<div style="background:var(--blue-lt);border-radius:var(--r);padding:9px 13px;font-size:12px">
+    Patient: <strong>${p.fn} ${p.ln}</strong> · Medicine: <strong>${r.med} ${r.dos}</strong> · <span class="badge ${r.given?'b-green':'b-amber'}">${r.given?'Administered':'Pending'}</span>
+  </div>`;
+  document.getElementById('nu-msg').value='';
+  OM('m-nurseupdate');
+}
+function sendNurseUpdate(){
+  const p=PATIENTS.find(x=>x.id===_nuPid);const r=p?.rx.find(x=>x.id===_nuRxId);if(!r)return;
+  const type=document.getElementById('nu-type').value;const msg=document.getElementById('nu-msg').value.trim();
+  if(!msg){toast('Enter a message','err');return;}
+  const body=type+'\n─'.repeat(20)+'\nMedicine: '+r.med+' '+r.dos+'\nPatient: '+p.fn+' '+p.ln+' ('+p.id+')\nWard/Bed: '+p.ward+'/'+p.bed+'\nStatus: '+(r.given?'Administered at '+r.givenAt:'Pending')+'\n\nNurse Note:\n'+msg;
+  pushN(p.doc,'doctor',CU.id,CU.name,'Nurse Update: '+type+' | '+p.fn+' '+p.ln,body,'High','d-rx');
+  addAct('Nurse update sent to '+dName(p.doc)+' re: '+r.med+' for '+p.fn+' '+p.ln,'#0891b2');
+  CM('m-nurseupdate');toast('Update sent to '+dName(p.doc)+'!');
+}
+
+// ── INBOX ──
+function rInbox(sec){
+  const msgs=NOTIFS.filter(n=>n.to===CU.id||n.toRole==='nurse'||n.toRole==='all');
+  sec.innerHTML=`<div class="card">
+    <div class="card-head"><span class="card-title">Inbox (${msgs.length})</span><button class="btn btn-sm btn-red" onclick="clearInbox()">Clear All</button></div>
+    ${msgs.length?msgs.slice().reverse().map(n=>`<div class="ni ${!n.read?'unread':''}" onclick="handleNClick('${n.id}','${n.linkTo||''}');this.classList.remove('unread');this.querySelector('.ni-unread-dot')?.remove();refreshDot(CU,'nurse')">
+      ${!n.read?'<div class="ni-unread-dot"></div>':''}
+      <div class="ni-ico" style="background:var(--purple-lt)">${svg('file','#6d28d9')}</div>
+      <div class="ni-body"><div class="ni-title">${n.title}</div><div class="ni-text" style="white-space:pre-line">${n.body}</div><div class="ni-meta">From: ${n.fn} | ${n.time}</div></div>
+    </div>`).join(''):'<div style="padding:32px;text-align:center;color:var(--faint);font-size:13px">No messages</div>'}
+  </div>`;
+}
+function clearInbox(){if(!confirm('Clear all?'))return;NOTIFS.length=0;saveDB();refreshDot(CU,'nurse');toast('Cleared');go('n-inbox');}
+
+window.__dataReady.then(()=>go('n-dash'));
+</script>
+{% endraw %}
+</body>
+</html>
