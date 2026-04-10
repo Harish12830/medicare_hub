@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediCore – Pharmacist</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f6ff;--white:#fff;--blue:#1a6ef5;--blue2:#1558d6;
+  --blue-light:#e8f0fe;--blue-mid:#bbcffd;--border:#d0e2ff;
+  --text:#0d1b3e;--muted:#6b7a99;--muted2:#94a3b8;
+  --danger:#ef4444;--success:#22c55e;--warn:#f59e0b;
+  --font:'Outfit',sans-serif;--mono:'Fira Code',monospace;
+}
+html,body{height:100%;background:var(--bg);}
+body{font-family:var(--font);color:var(--text);overflow-x:hidden;}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--blue-mid);border-radius:99px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rowIn{from{transform:translateX(-8px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes toastIn{from{transform:translateY(16px) scale(0.96);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2);opacity:0}}
+@keyframes modalIn{from{opacity:0;transform:scale(0.93) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes countUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* ── Sidebar ── */
+.sidebar{width:240px;background:var(--blue);display:flex;flex-direction:column;flex-shrink:0;box-shadow:4px 0 24px rgba(26,110,245,0.22);}
+.sidebar-logo{padding:26px 22px 20px;border-bottom:1px solid rgba(255,255,255,0.15);display:flex;align-items:center;gap:12px;}
+.logo-icon{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.logo-name{font-weight:800;font-size:17px;color:#fff;}
+.logo-role{font-size:11px;color:rgba(255,255,255,0.6);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-top:1px;}
+nav{flex:1;padding:16px 12px;}
+.nav-btn{width:100%;display:flex;align-items:center;gap:11px;padding:11px 14px;border-radius:12px;margin-bottom:4px;background:transparent;border:1px solid transparent;color:rgba(255,255,255,0.7);font-size:14px;font-weight:500;transition:all .18s;text-align:left;cursor:pointer;font-family:var(--font);}
+.nav-btn:hover{background:rgba(255,255,255,0.12);color:#fff;}
+.nav-btn.active{background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.28);color:#fff;font-weight:700;}
+.nav-dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#fff;}
+/* Alert badge on sidebar nav */
+.nav-alert-badge{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;}
+.sidebar-clock{padding:14px 22px;border-top:1px solid rgba(255,255,255,0.15);}
+.live-row{display:flex;align-items:center;gap:7px;font-size:11px;color:rgba(255,255,255,0.6);}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,0.25);display:inline-block;position:relative;}
+.live-dot::after{content:'';position:absolute;inset:0;border-radius:50%;background:#4ade80;animation:ping 1.5s ease infinite;}
+.clock-time{font-family:var(--mono);font-size:14px;color:rgba(255,255,255,0.9);margin-top:6px;font-weight:500;}
+.clock-date{font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px;}
+.logout-wrap{padding:0 12px 20px;}
+.logout-btn{width:100%;padding:10px;border-radius:11px;font-family:var(--font);background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);font-size:13px;font-weight:600;cursor:pointer;transition:.2s;}
+.logout-btn:hover{background:rgba(255,255,255,0.2);color:#fff;}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 28px;height:62px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(26,110,245,0.06);}
+.topbar-left{display:flex;align-items:center;gap:10px;}
+.topbar-title{font-weight:800;font-size:18px;color:var(--text);}
+.topbar-sub{color:var(--muted2);font-size:13px;}
+.date-chip{background:var(--blue-light);border:1px solid var(--border);border-radius:10px;padding:6px 14px;font-size:12px;color:var(--blue);font-weight:600;}
+.content{flex:1;overflow:auto;padding:28px;}
+.panel{display:none;animation:fadeUp .4s ease both;}.panel.active{display:block;}
+
+/* ── Dashboard Stat Cards ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px;}
+@media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:22px 20px;box-shadow:0 2px 12px rgba(26,110,245,0.06);animation:fadeUp .4s ease both;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:18px 18px 0 0;}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(26,110,245,0.12);}
+.stat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.stat-icon-box{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.stat-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;border:1px solid;letter-spacing:.04em;}
+.stat-value{font-size:36px;font-weight:900;letter-spacing:-0.04em;line-height:1;animation:countUp .4s ease both;}
+.stat-label{font-size:13px;color:var(--muted);margin-top:5px;font-weight:500;}
+
+/* ── Two-col dash row ── */
+.dash-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px;}
+@media(max-width:900px){.dash-row{grid-template-columns:1fr;}}
+.dash-card{background:var(--white);border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 2px 10px rgba(26,110,245,0.05);}
+.dash-card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.dash-card-title{font-weight:700;font-size:15px;color:var(--text);display:flex;align-items:center;gap:8px;}
+.see-all{font-size:12px;color:var(--blue);font-weight:600;cursor:pointer;background:none;border:none;font-family:var(--font);}
+.see-all:hover{text-decoration:underline;}
+.mini-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f1f5fe;}
+.mini-item:last-child{border-bottom:none;padding-bottom:0;}
+.mini-icon{width:34px;height:34px;border-radius:10px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.mini-name{font-size:13px;font-weight:600;}
+.mini-sub{font-size:11px;color:var(--muted2);}
+.mini-right{margin-left:auto;text-align:right;}
+.stock-pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid;}
+
+/* ── Toolbar ── */
+.toolbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+input,select,textarea{background:var(--bg);border:1.5px solid var(--border);color:var(--text);font-family:var(--font);font-size:14px;border-radius:10px;padding:11px 14px;outline:none;width:100%;transition:border .2s,box-shadow .2s;}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(26,110,245,0.1);}
+input::placeholder{color:var(--muted2);}
+select option{background:var(--white);}
+.add-btn{padding:10px 20px;border-radius:11px;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;font-weight:700;font-size:14px;border:none;cursor:pointer;font-family:var(--font);box-shadow:0 4px 14px rgba(26,110,245,0.3);display:flex;align-items:center;gap:7px;transition:.2s;white-space:nowrap;}
+.add-btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(26,110,245,0.38);}
+.refresh-btn{padding:10px 16px;border-radius:10px;background:var(--white);border:1px solid var(--border);color:var(--muted);cursor:pointer;font-family:var(--font);font-size:13px;font-weight:500;transition:.2s;}
+.refresh-btn:hover{border-color:var(--blue);color:var(--blue);}
+
+/* ── Table ── */
+.table-wrap{background:var(--white);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 2px 12px rgba(26,110,245,0.06);}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--blue-light);border-bottom:2px solid var(--border);}
+thead th{padding:13px 18px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);text-align:left;}
+tbody tr{border-bottom:1px solid #f1f5fe;transition:background .15s;animation:rowIn .28s ease both;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#f8fbff;}
+td{padding:14px 18px;font-size:14px;vertical-align:middle;}
+.edit-btn{background:#eff6ff;border:1px solid #bfdbfe;color:#2563eb;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:.18s;display:inline-flex;align-items:center;gap:4px;}
+.edit-btn:hover{background:#dbeafe;}
+.del-btn{background:#fff0f0;border:1px solid #fecaca;color:var(--danger);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:.18s;display:inline-flex;align-items:center;gap:4px;}
+.del-btn:hover{background:#fee2e2;}
+.disp-btn{background:#f0fdf4;border:1px solid #bbf7d0;color:#16a34a;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:.18s;display:inline-flex;align-items:center;gap:4px;}
+.disp-btn:hover{background:#dcfce7;}
+
+/* ── Stock bar ── */
+.stock-bar-wrap{display:flex;align-items:center;gap:8px;}
+.stock-bar{flex:1;height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;min-width:60px;}
+.stock-bar-fill{height:100%;border-radius:99px;transition:width .4s;}
+
+/* ── Modal ── */
+.overlay{position:fixed;inset:0;background:rgba(13,27,62,0.48);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.overlay.open{display:flex;}
+.modal{background:var(--white);border-radius:22px;padding:32px;width:100%;max-width:480px;box-shadow:0 24px 64px rgba(0,0,0,0.18);animation:modalIn .3s cubic-bezier(.34,1.56,.64,1) both;}
+.modal-title{font-weight:800;font-size:20px;margin-bottom:24px;display:flex;align-items:center;gap:10px;color:var(--text);}
+.field{margin-bottom:16px;}
+.field label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:7px;}
+.modal-actions{display:flex;gap:10px;margin-top:24px;}
+.btn-save{flex:1;padding:13px;border-radius:12px;font-family:var(--font);background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;font-weight:700;font-size:15px;border:none;cursor:pointer;box-shadow:0 6px 18px rgba(26,110,245,0.3);display:flex;align-items:center;justify-content:center;gap:8px;transition:.2s;}
+.btn-save:hover{transform:translateY(-1px);}
+.btn-save:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.btn-cancel{padding:13px 22px;border-radius:12px;font-family:var(--font);background:var(--bg);border:1.5px solid var(--border);color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;transition:.2s;}
+.btn-cancel:hover{border-color:var(--blue-mid);}
+
+/* ── Alerts ── */
+.alert-section{margin-bottom:26px;}
+.alert-section-hdr{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:2px solid var(--border);}
+.alert-section-title{font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.06em;}
+.alert-count-badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;border:1px solid;}
+.alert-card{background:var(--white);border:1px solid;border-radius:14px;padding:16px 18px;margin-bottom:8px;display:flex;align-items:center;gap:14px;animation:rowIn .28s ease both;transition:all .2s;}
+.alert-card:hover{transform:translateX(3px);}
+.alert-card-icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+
+/* ── API error ── */
+.api-err{background:#fff5f5;border:1px solid #fecaca;color:var(--danger);border-radius:12px;padding:12px 16px;font-size:13px;margin-bottom:16px;display:none;font-weight:500;}
+.empty{text-align:center;padding:56px 20px;color:var(--muted2);}
+.empty-icon{font-size:44px;margin-bottom:12px;opacity:.35;}
+.loading{text-align:center;padding:40px;color:var(--muted2);font-size:14px;}
+.toast{position:fixed;bottom:28px;right:28px;z-index:9999;background:var(--white);border-radius:14px;font-size:14px;font-weight:600;padding:13px 22px;box-shadow:0 8px 32px rgba(0,0,0,0.12);animation:toastIn .3s ease both;display:none;align-items:center;gap:10px;}
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,0.3);border-top:2px solid #fff;border-radius:50%;animation:spin .7s linear infinite;}
+
+/* Billing */
+.bill-receipt{background:var(--white);border:1px solid var(--border);border-top:4px solid var(--blue);border-radius:18px;padding:28px;max-width:480px;margin-top:20px;box-shadow:0 4px 20px rgba(26,110,245,0.08);animation:fadeUp .4s ease both;}
+.bill-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #f1f5fe;font-size:14px;}
+.bill-row:last-child{border-bottom:none;font-weight:800;font-size:16px;color:var(--blue);}
+.bill-label{color:var(--muted);}
+</style>
+</head>
+<body>
+
+<!-- ── Add/Edit Modal ── -->
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">➕ Add Medicine</div>
+    <div class="api-err" id="modalErr"></div>
+    <div class="field">
+      <label>Medicine Name *</label>
+      <input id="m-name" placeholder="e.g. Amoxicillin 500mg" oninput="checkMedName(this.value)"/>
+      <div id="nameWarn" style="display:none;margin-top:6px;font-size:12px;font-weight:600;color:#f59e0b;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:6px 10px"></div>
+      <div id="m-name-err" style="display:none;margin-top:5px;font-size:12px;font-weight:600;color:var(--danger);background:#fff5f5;border:1px solid #fecaca;border-radius:7px;padding:5px 10px"></div>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="m-cat" onchange="clearFieldStyle('m-cat')">
+        <option value="">Select category</option>
+        <option>Antibiotic</option><option>Analgesic</option><option>Antidiabetic</option>
+        <option>Cardiac</option><option>Antihistamine</option><option>Antiviral</option>
+        <option>Vitamin</option><option>Other</option>
+      </select>
+      <div id="m-cat-err" style="display:none;margin-top:5px;font-size:12px;font-weight:600;color:var(--danger);background:#fff5f5;border:1px solid #fecaca;border-radius:7px;padding:5px 10px"></div>
+    </div>
+    <div class="field">
+      <label>Stock Count</label>
+      <input type="number" id="m-stock" placeholder="0" min="0" oninput="clearFieldStyle('m-stock')"/>
+      <div id="m-stock-err" style="display:none;margin-top:5px;font-size:12px;font-weight:600;color:var(--danger);background:#fff5f5;border:1px solid #fecaca;border-radius:7px;padding:5px 10px"></div>
+    </div>
+    <div class="field">
+      <label>Expiry Date</label>
+      <input type="date" id="m-expiry" onchange="clearFieldStyle('m-expiry')"/>
+      <div id="m-expiry-err" style="display:none;margin-top:5px;font-size:12px;font-weight:600;color:var(--danger);background:#fff5f5;border:1px solid #fecaca;border-radius:7px;padding:5px 10px"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModalDirect()">Cancel</button>
+      <button class="btn-save" id="saveBtn" onclick="saveMedicine()">💾 Save Medicine</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">💊</div>
+      <div><div class="logo-name">MediCore</div><div class="logo-role">Pharmacist</div></div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="showPanel('dashboard',this)"><span>🏠</span> Dashboard <span class="nav-dot"></span></button>
+      <button class="nav-btn" onclick="showPanel('stock',this)"><span>📦</span> Medicine Stock</button>
+      <button class="nav-btn" id="alertNavBtn" onclick="showPanel('alerts',this)"><span>⚠️</span> Stock Alerts</button>
+      <button class="nav-btn" id="expiryNavBtn" onclick="showPanel('expiry',this)"><span>📅</span> Expiry Alerts</button>
+      <button class="nav-btn" onclick="showPanel('billing',this)"><span>🧾</span> Billing</button>
+      <button class="nav-btn" onclick="showPanel('settings',this)"><span>⚙️</span> Settings</button>
+    </nav>
+    <div class="sidebar-clock">
+      <div class="live-row"><span class="live-dot"></span> System Live</div>
+      <div class="clock-time" id="clock"></div>
+      <div class="clock-date" id="clockDate"></div>
+    </div>
+    <div class="logout-wrap">
+      <button class="logout-btn" onclick="location.href='/'">← Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-title" id="panelTitle">Dashboard</span>
+        <span class="topbar-sub" id="panelSub">· Pharmacist overview</span>
+      </div>
+      <div class="date-chip" id="topDate"></div>
+    </header>
+
+    <div class="content">
+
+      <!-- ══════════ DASHBOARD PANEL ══════════ -->
+      <div class="panel active" id="panel-dashboard">
+
+        <!-- 4 Stat Cards -->
+        <div class="stats-grid" id="dashStats">
+          <!-- filled by JS -->
+        </div>
+
+        <!-- Two-col: Low Stock + Recently Added -->
+        <div class="dash-row">
+          <div class="dash-card">
+            <div class="dash-card-hdr">
+              <div class="dash-card-title">⚠️ Low Stock Medicines</div>
+              <button class="see-all" onclick="switchToAlerts()">See All →</button>
+            </div>
+            <div id="dashLowStock"><div class="loading">Loading…</div></div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-card-hdr">
+              <div class="dash-card-title">🕐 Recently Added</div>
+              <button class="see-all" onclick="switchToStock()">View All →</button>
+            </div>
+            <div id="dashRecent"><div class="loading">Loading…</div></div>
+          </div>
+        </div>
+
+        <!-- Full Stock Count Table -->
+        <div class="dash-card">
+          <div class="dash-card-hdr">
+            <div class="dash-card-title">📊 Medicine Stock Count</div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input id="dashSearch" placeholder="🔍 Search medicine…" oninput="filterDashTable(this.value)"
+                style="max-width:200px;padding:7px 12px;font-size:13px;border-radius:9px;"/>
+              <button class="add-btn" onclick="openAdd()" style="padding:8px 16px;font-size:13px">➕ Add Medicine</button>
+            </div>
+          </div>
+          <div id="dashStockTable"></div>
+        </div>
+
+      </div>
+
+      <!-- ══════════ STOCK PANEL ══════════ -->
+      <div class="panel" id="panel-stock">
+        <div class="api-err" id="stockErr"></div>
+        <div class="toolbar">
+          <input placeholder="🔍  Search medicines or category…" oninput="filterStock(this.value)" style="max-width:300px"/>
+          <button class="refresh-btn" onclick="loadMedicines().then(()=>{renderStockTable(allMedicines);updateAlertBadge();})">🔄 Refresh</button>
+          <button class="add-btn" style="margin-left:auto" onclick="openAdd()">➕ Add Medicine</button>
+        </div>
+        <div id="stockTable"><div class="loading">Loading medicines…</div></div>
+      </div>
+
+      <!-- ══════════ ALERTS PANEL ══════════ -->
+      <div class="panel" id="panel-alerts">
+        <div class="api-err" id="alertErr"></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px;">
+          <span style="font-weight:800;font-size:18px">Stock Alerts</span>
+          <span id="alertBadge"></span>
+          <button class="refresh-btn" onclick="loadMedicines().then(()=>{renderAlerts();updateAlertBadge();})" style="margin-left:auto">🔄 Refresh</button>
+        </div>
+        <div id="alertsContent"><div class="loading">Loading…</div></div>
+      </div>
+
+      <!-- ══════════ EXPIRY PANEL ══════════ -->
+      <div class="panel" id="panel-expiry">
+        <div class="api-err" id="expiryErr"></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px;">
+          <span style="font-weight:800;font-size:18px">📅 Expiry Alerts</span>
+          <span id="expiryBadge"></span>
+          <button class="refresh-btn" onclick="loadMedicines().then(()=>{renderExpiry();updateExpiryBadge();})" style="margin-left:auto">🔄 Refresh</button>
+        </div>
+        <div id="expiryContent"><div class="loading">Loading…</div></div>
+      </div>
+
+      <!-- ══════════ BILLING PANEL ══════════ -->
+      <div class="panel" id="panel-billing">
+        <div style="font-weight:800;font-size:18px;margin-bottom:22px">🧾 Billing &amp; Dispense</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+          <!-- Left: Form -->
+          <div class="dash-card">
+            <div class="dash-card-hdr">
+              <div class="dash-card-title">💊 Dispense Medicine</div>
+            </div>
+
+            <div class="field">
+              <label>Medicine Name</label>
+              <div style="position:relative">
+                <input id="billMedicine" placeholder="Type medicine name…" autocomplete="off"
+                  oninput="billMedSearch(this.value)" onblur="setTimeout(()=>hideSuggest(),200)"/>
+                <div id="billSuggest" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:100;
+                  background:var(--white);border:1.5px solid var(--blue-mid);border-radius:10px;
+                  box-shadow:0 8px 24px rgba(26,110,245,0.12);margin-top:4px;max-height:200px;overflow-y:auto"></div>
+              </div>
+              <div id="billStockInfo" style="margin-top:8px;font-size:13px;display:none"></div>
+            </div>
+
+            <div class="field">
+              <label>Patient Name</label>
+              <input id="billPatient" placeholder="Enter patient name"/>
+            </div>
+
+            <div class="field">
+              <label>Quantity</label>
+              <input type="number" id="billQty" placeholder="Enter quantity" min="1" oninput="updateBillTotal()"/>
+            </div>
+
+            <div class="field">
+              <label>Price per unit (&#8377;)</label>
+              <input type="number" id="billPrice" placeholder="e.g. 25" min="0" oninput="updateBillTotal()"/>
+            </div>
+
+            <div id="billTotalPreview" style="display:none;background:var(--blue-light);border:1px solid var(--blue-mid);
+              border-radius:10px;padding:12px 16px;margin-bottom:16px;
+              align-items:center;justify-content:space-between">
+              <span style="font-size:13px;color:var(--muted)">Total Amount</span>
+              <span id="billTotalAmt" style="font-size:20px;font-weight:900;color:var(--blue)">&#8377;0.00</span>
+            </div>
+
+            <div id="billErr" style="display:none;background:#fff5f5;border:1px solid #fecaca;
+              color:var(--danger);border-radius:10px;padding:11px 14px;font-size:13px;
+              font-weight:600;margin-bottom:14px"></div>
+
+            <button class="add-btn" id="billBtn" onclick="generateBill()" style="width:100%;justify-content:center">
+              🧾 Dispense &amp; Generate Bill
+            </button>
+          </div>
+
+          <!-- Right: Receipt -->
+          <div>
+            <div id="billOutput">
+              <div style="min-height:360px;background:var(--white);border:2px dashed var(--border);
+                border-radius:18px;display:flex;flex-direction:column;align-items:center;
+                justify-content:center;color:var(--muted2);text-align:center;padding:32px">
+                <div style="font-size:48px;margin-bottom:12px;opacity:.3">🧾</div>
+                <div style="font-size:14px;font-weight:600">Receipt will appear here</div>
+                <div style="font-size:12px;margin-top:6px">Fill the form and click Generate Bill</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════════ SETTINGS PANEL ══════════ -->
+      <div class="panel" id="panel-settings">
+        <div style="font-weight:800;font-size:18px;margin-bottom:22px">⚙️ Settings</div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px">
+
+          <!-- Scheduler Status Widget -->
+          <div id="schedulerWidget" style="display:none;background:#f0f6ff;border:1.5px solid #d0e2ff;border-radius:14px;padding:16px 18px;margin-bottom:16px"></div>
+
+          <!-- Email Alert Settings -->
+          <div class="dash-card">
+            <div class="dash-card-hdr">
+              <div class="dash-card-title">📧 Email Alert Settings</div>
+              <span id="emailSavedBadge" style="display:none;font-size:11px;font-weight:700;
+                color:#22c55e;background:#f0fdf4;border:1px solid #bbf7d0;
+                border-radius:6px;padding:3px 9px">✓ Saved</span>
+            </div>
+
+            <div class="field">
+              <label>Pharmacist Email (Alert Receiver)</label>
+              <input type="email" id="settingEmail" placeholder="pharmacist@gmail.com"
+                oninput="clearSettingErr()"/>
+              <div id="settingEmailErr" style="display:none;margin-top:5px;font-size:12px;
+                font-weight:600;color:var(--danger);background:#fff5f5;
+                border:1px solid #fecaca;border-radius:7px;padding:5px 10px"></div>
+            </div>
+
+            <div class="field">
+              <label>Gmail Sender Email</label>
+              <input type="email" id="settingSender" placeholder="sender@gmail.com"
+                oninput="clearSettingErr()"/>
+            </div>
+
+            <div class="field">
+              <label>Gmail App Password</label>
+              <div style="position:relative">
+                <input type="password" id="settingPass" placeholder="xxxx xxxx xxxx xxxx"
+                  oninput="clearSettingErr()" style="padding-right:44px"/>
+                <button onclick="togglePassVis()" style="position:absolute;right:12px;top:50%;
+                  transform:translateY(-50%);background:none;border:none;cursor:pointer;
+                  font-size:16px;color:var(--muted)" id="passToggleBtn">👁️</button>
+              </div>
+              <div style="font-size:11px;color:var(--muted2);margin-top:5px">
+                Get App Password from
+                <a href="https://myaccount.google.com/apppasswords" target="_blank"
+                  style="color:var(--blue);font-weight:600">myaccount.google.com/apppasswords</a>
+                (requires 2-Step Verification enabled)
+              </div>
+            </div>
+
+            <div id="settingErr" style="display:none;background:#fff5f5;border:1px solid #fecaca;
+              color:var(--danger);border-radius:10px;padding:11px 14px;font-size:13px;
+              font-weight:600;margin-bottom:14px"></div>
+
+            <div style="display:flex;gap:10px">
+              <button class="add-btn" onclick="saveEmailSettings()" style="flex:1;justify-content:center">
+                💾 Save Settings
+              </button>
+              <button class="refresh-btn" onclick="testAlertEmail()" id="testEmailBtn">
+                📧 Send Test Email
+              </button>
+            </div>
+            <div id="testEmailResult" style="display:none;margin-top:12px;font-size:13px;
+              font-weight:600;border-radius:9px;padding:10px 14px"></div>
+          </div>
+
+          <!-- Alert Preferences -->
+          <div class="dash-card">
+            <div class="dash-card-hdr">
+              <div class="dash-card-title">🔔 Alert Preferences</div>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;
+                padding:12px;border-radius:10px;border:1px solid var(--border);
+                background:var(--bg);transition:.2s" onmouseover="this.style.borderColor='var(--blue)'"
+                onmouseout="this.style.borderColor='var(--border)'">
+                <input type="checkbox" id="alertOutStock" checked
+                  style="width:16px;height:16px;accent-color:var(--blue)"/>
+                <div>
+                  <div style="font-weight:700;font-size:14px">🚫 Out of Stock Alert</div>
+                  <div style="font-size:12px;color:var(--muted2);margin-top:2px">
+                    Email when any medicine reaches 0 units
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;
+                padding:12px;border-radius:10px;border:1px solid var(--border);
+                background:var(--bg);transition:.2s" onmouseover="this.style.borderColor='var(--blue)'"
+                onmouseout="this.style.borderColor='var(--border)'">
+                <input type="checkbox" id="alertLowStock" checked
+                  style="width:16px;height:16px;accent-color:var(--blue)"/>
+                <div>
+                  <div style="font-weight:700;font-size:14px">⚠️ Low Stock Alert</div>
+                  <div style="font-size:12px;color:var(--muted2);margin-top:2px">
+                    Email when stock falls to 50 units or below
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;
+                padding:12px;border-radius:10px;border:1px solid var(--border);
+                background:var(--bg);transition:.2s" onmouseover="this.style.borderColor='var(--blue)'"
+                onmouseout="this.style.borderColor='var(--border)'">
+                <input type="checkbox" id="alertExpired" checked
+                  style="width:16px;height:16px;accent-color:var(--blue)"/>
+                <div>
+                  <div style="font-weight:700;font-size:14px">💀 Expired Medicine Alert</div>
+                  <div style="font-size:12px;color:var(--muted2);margin-top:2px">
+                    Email when medicines are past their expiry date
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <div style="background:var(--blue-light);border:1px solid var(--blue-mid);
+              border-radius:10px;padding:14px;font-size:13px;color:var(--blue);margin-top:8px">
+              <strong>📌 Note:</strong> Alerts are sent automatically every time
+              you open the pharmacy dashboard. Email will only be sent if alerts are found.
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API='http://localhost:8000';
+let allMedicines=[];
+let editingId=null;
+
+/* ── Clock ── */
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString();
+  document.getElementById('clockDate').textContent=n.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  document.getElementById('topDate').textContent=n.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'long'});
+}
+tick();setInterval(tick,1000);
+
+/* ── Panel Nav ── */
+const PANELS={
+  dashboard:{title:'Dashboard',sub:'· Pharmacist overview'},
+  stock:    {title:'Medicine Stock',sub:'· View, add, edit & delete medicines'},
+  alerts:   {title:'Stock Alerts',sub:'· Low & out-of-stock medicines'},
+  expiry:   {title:'Expiry Alerts',sub:'· Expired & expiring medicines'},
+  billing:  {title:'Billing',sub:'· Generate medicine bills'},
+  settings: {title:'Settings',sub:'· Email alert configuration'},
+};
+function showPanel(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>{b.classList.remove('active');b.querySelector('.nav-dot')?.remove();b.querySelector('.nav-alert-badge')?.remove();});
+  document.getElementById('panel-'+id).classList.add('active');
+  btn.classList.add('active');
+  const dot=document.createElement('span');dot.className='nav-dot';btn.appendChild(dot);
+  document.getElementById('panelTitle').textContent=PANELS[id].title;
+  document.getElementById('panelSub').textContent=PANELS[id].sub;
+  if(id==='dashboard') renderDashboard();
+  if(id==='stock')     renderStockTable(allMedicines);
+  if(id==='alerts')    renderAlerts();
+  if(id==='expiry')    renderExpiry();
+}
+function switchToAlerts(){document.querySelectorAll('.nav-btn')[2].click();}
+function switchToExpiry(){document.querySelectorAll('.nav-btn')[3].click();}
+function switchToStock() {document.querySelectorAll('.nav-btn')[1].click();}
+
+/* ── Load from API ── */
+async function loadMedicines(){
+  try{
+    const res=await fetch(`${API}/medicines`);
+    if(!res.ok) throw new Error(`Server error ${res.status}`);
+    const raw=await res.json();
+    // Normalize: map API response to consistent internal fields
+    allMedicines=raw.map(m=>({
+      id:          m.id,
+      name:        m.name        || '',
+      category:    m.category    || 'General',
+      stock:       m.stock       ?? 0,
+      expiry_date: m.expiry_date || null,
+      created_at:  m.created_at  || null,
+    }));
+    if(raw.length>0) console.log('[MediCore] API fields:', Object.keys(raw[0]), raw[0]);
+    updateAlertBadge();
+  }catch(e){showToast('Failed to load medicines: '+e.message,'#ef4444');}
+}
+
+/* ── Update alert badges on sidebar ── */
+function updateAlertBadge(){
+  // Stock alert badge
+  const alertCount=allMedicines.filter(m=>m.stock<=50).length;
+  const btn=document.getElementById('alertNavBtn');
+  const existing=btn.querySelector('.nav-alert-badge');
+  if(existing) existing.remove();
+  if(alertCount>0){
+    const badge=document.createElement('span');
+    badge.className='nav-alert-badge';
+    badge.textContent=alertCount;
+    btn.appendChild(badge);
+  }
+  updateExpiryBadge();
+}
+
+function updateExpiryBadge(){
+  const today=new Date(); today.setHours(0,0,0,0);
+  const soon=new Date(today); soon.setDate(soon.getDate()+30);
+  const expiryCount=allMedicines.filter(m=>{
+    if(!m.expiry_date) return false;
+    const exp=new Date(m.expiry_date); exp.setHours(0,0,0,0);
+    return exp<=soon; // expired or expiring within 30 days
+  }).length;
+  const btn=document.getElementById('expiryNavBtn');
+  if(!btn) return;
+  const existing=btn.querySelector('.nav-alert-badge');
+  if(existing) existing.remove();
+  if(expiryCount>0){
+    const badge=document.createElement('span');
+    badge.className='nav-alert-badge';
+    badge.style.background='#f59e0b';
+    badge.textContent=expiryCount;
+    btn.appendChild(badge);
+  }
+}
+
+/* ── Dashboard ── */
+async function renderDashboard(){
+  await loadMedicines();
+  const total      =allMedicines.length;
+  const totalStock =allMedicines.reduce((a,m)=>a+(m.stock||0),0);
+  const outOfStock =allMedicines.filter(m=>m.stock===0).length;
+  const lowStock   =allMedicines.filter(m=>m.stock>0&&m.stock<=50).length;
+
+  const today_d=new Date();today_d.setHours(0,0,0,0);
+  const expiringSoon=allMedicines.filter(m=>{
+    if(!m.expiry_date) return false;
+    const e=new Date(m.expiry_date);e.setHours(0,0,0,0);
+    return Math.round((e-today_d)/86400000)<=30;
+  }).length;
+
+  const cards=[
+    {icon:'💊',label:'Total Medicines',  value:total,        color:'#1a6ef5',bg:'#e8f0fe',border:'#bbcffd',chip:total+' types',   cColor:'#1a6ef5',cBg:'#e8f0fe',cBd:'#bbcffd', click:'switchToStock()'},
+    {icon:'📦',label:'Total Stock Units',value:totalStock,   color:'#7c3aed',bg:'#ede9fe',border:'#c4b5fd',chip:'units in stock',  cColor:'#7c3aed',cBg:'#ede9fe',cBd:'#c4b5fd', click:'switchToStock()'},
+    {icon:'⚠️',label:'Low / Out of Stock',value:lowStock+outOfStock, color:'#f59e0b',bg:'#fffbeb',border:'#fde68a',chip:(lowStock+outOfStock)>0?'Needs Reorder':'All Good', cColor:(lowStock+outOfStock)>0?'#f59e0b':'#22c55e',cBg:(lowStock+outOfStock)>0?'#fffbeb':'#f0fdf4',cBd:(lowStock+outOfStock)>0?'#fde68a':'#bbf7d0', click:'switchToAlerts()'},
+    {icon:'📅',label:'Expiring (≤ 30d)', value:expiringSoon, color:'#ef4444',bg:'#fff5f5',border:'#fecaca',chip:expiringSoon>0?'Action Needed':'All Safe', cColor:expiringSoon>0?'#ef4444':'#22c55e',cBg:expiringSoon>0?'#fff5f5':'#f0fdf4',cBd:expiringSoon>0?'#fecaca':'#bbf7d0', click:'switchToExpiry()'},
+  ];
+
+  document.getElementById('dashStats').innerHTML=cards.map((s,i)=>`
+    <div class="stat-card" onclick="${s.click}" style="animation-delay:${i*.07}s;border-top-color:${s.border};" onmouseover="this.style.borderColor='${s.border}'" onmouseout="this.style.borderColor='var(--border)'">
+      <div class="stat-top">
+        <div class="stat-icon-box" style="background:${s.bg}">${s.icon}</div>
+        <span class="stat-chip" style="color:${s.cColor};background:${s.cBg};border-color:${s.cBd}">${s.chip}</span>
+      </div>
+      <div class="stat-value" style="color:${s.color};animation-delay:${i*.1}s">${s.value}</div>
+      <div class="stat-label">${s.label}</div>
+    </div>`).join('');
+
+  /* Low Stock list */
+  const low=allMedicines.filter(m=>m.stock<=50).sort((a,b)=>a.stock-b.stock).slice(0,5);
+  document.getElementById('dashLowStock').innerHTML=low.length===0
+    ?`<div style="text-align:center;padding:24px;color:var(--muted2);font-size:13px">✅ All medicines well stocked</div>`
+    :low.map(m=>`
+      <div class="mini-item">
+        <div class="mini-icon" style="background:${m.stock===0?'#fff5f5':'#fffbeb'}">${m.stock===0?'🚫':'⚠️'}</div>
+        <div style="flex:1">
+          <div class="mini-name">${esc(m.name)}</div>
+          <div class="mini-sub">${esc(m.category||'General')}</div>
+        </div>
+        <div class="mini-right">
+          <span class="stock-pill" style="${stockStyle(m.stock)}">${m.stock} units</span>
+        </div>
+      </div>`).join('');
+
+  /* Recently added */
+  const recent=[...allMedicines].reverse().slice(0,5);
+  document.getElementById('dashRecent').innerHTML=recent.length===0
+    ?`<div style="text-align:center;padding:24px;color:var(--muted2);font-size:13px">No medicines added yet</div>`
+    :recent.map(m=>`
+      <div class="mini-item">
+        <div class="mini-icon">💊</div>
+        <div style="flex:1">
+          <div class="mini-name">${esc(m.name)}</div>
+          <div class="mini-sub">${esc(m.category||'General')}${m.created_at?' · '+new Date(m.created_at).toLocaleDateString('en-IN'):''}</div>
+        </div>
+        <div class="mini-right">
+          <span class="stock-pill" style="${stockStyle(m.stock)}">${m.stock}</span>
+        </div>
+      </div>`).join('');
+
+  renderDashStockTable(allMedicines);
+}
+
+/* ── Dashboard Stock Table ── */
+function filterDashTable(q){
+  const f=q?allMedicines.filter(m=>
+    m.name.toLowerCase().includes(q.toLowerCase())||
+    (m.category||'').toLowerCase().includes(q.toLowerCase())):allMedicines;
+  renderDashStockTable(f);
+}
+
+function renderDashStockTable(data){
+  const el=document.getElementById('dashStockTable');
+  if(!el) return;
+  if(data.length===0){
+    el.innerHTML='<div style="text-align:center;padding:28px;color:var(--muted2);font-size:13px">No medicines found</div>';return;
+  }
+  let html='<div style="overflow-x:auto"><table><thead><tr>';
+  ['#','Medicine','Category','Stock','Expiry','Level','Status','Actions'].forEach(h=>{
+    html+=`<th>${h}</th>`;
+  });
+  html+='</tr></thead><tbody>';
+  data.forEach((m,i)=>{
+    const pct=Math.min(100,Math.round((m.stock/200)*100));
+    const [fg,bg,bd]=stockColors(m.stock);
+    html+=`<tr style="animation-delay:${i*.03}s">
+      <td style="color:var(--muted2);font-size:12px;font-family:var(--mono)">${i+1}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:9px">
+          <div style="width:32px;height:32px;border-radius:9px;background:var(--blue-light);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">💊</div>
+          <div>
+            <div style="font-weight:700;font-size:14px">${esc(m.name)}</div>
+            <div style="font-size:11px;color:var(--muted2);font-family:var(--mono)">ID:${m.id}</div>
+          </div>
+        </div>
+      </td>
+      <td><span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:3px 9px;border:1px solid;color:var(--blue);background:var(--blue-light);border-color:var(--blue-mid)">${esc(m.category||'General')}</span></td>
+      <td>${renderExpiryCell(m.expiry_date)}</td>
+      <td><span style="font-family:var(--mono);font-weight:900;font-size:22px;color:${fg}">${m.stock}</span><span style="font-size:11px;color:var(--muted2);margin-left:3px">units</span></td>
+      <td style="min-width:120px">
+        <div style="display:flex;align-items:center;gap:7px">
+          <div style="flex:1;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${fg};border-radius:99px"></div>
+          </div>
+          <span style="font-size:11px;font-weight:700;color:${fg};min-width:32px">${pct}%</span>
+        </div>
+      </td>
+      <td><span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;border:1px solid;color:${fg};background:${bg};border-color:${bd}">${stockLabel(m.stock)}</span></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="edit-btn" onclick="openEdit(${m.id})">✏️ Edit</button>
+          <button class="del-btn" onclick="deleteMedicine(${m.id})">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  });
+  html+='</tbody></table></div>';
+  el.innerHTML=html;
+}
+
+/* ── Stock Panel Table ── */
+function filterStock(q){
+  const f=q?allMedicines.filter(m=>
+    m.name.toLowerCase().includes(q.toLowerCase())||
+    (m.category||'').toLowerCase().includes(q.toLowerCase())):allMedicines;
+  renderStockTable(f);
+}
+function renderStockTable(data){
+  if(data.length===0){
+    document.getElementById('stockTable').innerHTML=`<div class="empty"><div class="empty-icon">📦</div><div class="empty-msg">No medicines found</div></div>`;return;
+  }
+  document.getElementById('stockTable').innerHTML=
+    `<div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Medicine Name</th><th>Category</th><th>Stock Count</th><th>Expiry</th><th>Actions</th></tr></thead>
+      <tbody>`+
+    data.map((m,i)=>{
+      const pct=Math.min(100,Math.round((m.stock/200)*100));
+      const [fg,bg,bd]=stockColors(m.stock);
+      return `<tr style="animation-delay:${i*.04}s">
+        <td style="color:var(--muted2);font-size:12px;font-family:var(--mono)">${m.id}</td>
+        <td style="font-weight:700">${esc(m.name)}</td>
+        <td><span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:3px 9px;border:1px solid;color:var(--blue);background:var(--blue-light);border-color:var(--blue-mid)">${esc(m.category||'General')}</span></td>
+        <td>
+          <div class="stock-bar-wrap">
+            <span style="font-family:var(--mono);font-weight:700;font-size:15px;color:${fg};min-width:36px">${m.stock}</span>
+            <div class="stock-bar"><div class="stock-bar-fill" style="width:${pct}%;background:${fg}"></div></div>
+            <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;border:1px solid;color:${fg};background:${bg};border-color:${bd}">${stockLabel(m.stock)}</span>
+          </div>
+        </td>
+        <td style="font-size:12px;color:var(--muted2);font-family:var(--mono)">${m.expiry_date?m.expiry_date:'—'}</td>
+        <td>
+          <div style="display:flex;gap:7px">
+            <button class="edit-btn" onclick="openEdit(${m.id})">✏️ Edit</button>
+            <button class="disp-btn" onclick="dispenseMedicine(${m.id})">💊 Dispense</button>
+            <button class="del-btn" onclick="deleteMedicine(${m.id})">🗑</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('')+
+    `</tbody></table></div>`;
+}
+
+/* ── Alerts Panel ── */
+function renderAlerts(){
+  const data=allMedicines;
+  if(data.length===0){
+    document.getElementById('alertsContent').innerHTML=`<div class="empty"><div class="empty-icon">💊</div><div class="empty-msg">No medicines in inventory yet.</div></div>`;
+    return;
+  }
+  const out=data.filter(m=>m.stock===0);
+  const low=data.filter(m=>m.stock>0&&m.stock<=50);
+  const ok =data.filter(m=>m.stock>50);
+  const total=out.length+low.length;
+
+  // Update badge
+  const badge=document.getElementById('alertBadge');
+  badge.innerHTML=total>0
+    ?`<span style="font-size:11px;font-weight:700;text-transform:uppercase;color:#ef4444;background:#fff5f5;border:1px solid #fecaca;border-radius:6px;padding:3px 9px">${total} need attention</span>`
+    :`<span style="font-size:11px;font-weight:700;text-transform:uppercase;color:#22c55e;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:3px 9px">✅ All stocks OK</span>`;
+
+  const section=(title,titleColor,bg,border,leftBorder,items,emptyMsg)=>`
+    <div class="alert-section">
+      <div class="alert-section-hdr">
+        <span class="alert-section-title" style="color:${titleColor}">${title}</span>
+        <span class="alert-count-badge" style="color:${titleColor};background:${bg};border-color:${border}">${items.length} medicine${items.length!==1?'s':''}</span>
+      </div>
+      ${items.length===0
+        ?`<div style="color:var(--muted2);font-size:13px;padding:10px 0;font-style:italic">${emptyMsg}</div>`
+        :items.map((m,i)=>`
+          <div class="alert-card" style="border-color:${border};border-left-color:${leftBorder};animation-delay:${i*.05}s">
+            <div class="alert-card-icon" style="background:${bg}">${m.stock===0?'🚫':m.stock<=50?'⚠️':'✅'}</div>
+            <div style="flex:1">
+              <div style="font-weight:700;font-size:14px">${esc(m.name)}</div>
+              <div style="font-size:12px;color:var(--muted2);margin-top:2px">${esc(m.category||'General')}${m.expiry_date?' · Expires: '+m.expiry_date:''}</div>
+            </div>
+            <span class="stock-pill" style="color:${leftBorder};background:${bg};border-color:${border}">${m.stock} units</span>
+            <div style="display:flex;gap:7px;margin-left:8px">
+              <button class="edit-btn" onclick="openEdit(${m.id})">✏️ Restock</button>
+              <button class="del-btn" onclick="deleteMedicine(${m.id})">🗑</button>
+            </div>
+          </div>`).join('')}
+    </div>`;
+
+  document.getElementById('alertsContent').innerHTML=
+    section('🚫 Out of Stock',    '#ef4444','#fff5f5','#fecaca','#ef4444', out, 'No out-of-stock medicines.')+
+    section('⚠️ Low Stock (≤ 50)','#f59e0b','#fffbeb','#fde68a','#f59e0b', low, 'No low-stock medicines.')+
+    section('✅ Well Stocked',    '#16a34a','#f0fdf4','#bbf7d0','#22c55e', ok,  'No well-stocked medicines yet.');
+}
+
+/* ── Expiry helpers ── */
+function expiryStatus(dateStr){
+  if(!dateStr) return null;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const exp=new Date(dateStr); exp.setHours(0,0,0,0);
+  const diffDays=Math.round((exp-today)/(1000*60*60*24));
+  if(diffDays<0)   return{label:'EXPIRED',   days:diffDays, color:'#ef4444',bg:'#fff5f5',border:'#fecaca',icon:'💀'};
+  if(diffDays===0) return{label:'TODAY',     days:0,        color:'#ef4444',bg:'#fff5f5',border:'#fecaca',icon:'🚨'};
+  if(diffDays<=7)  return{label:diffDays+'d',days:diffDays, color:'#ef4444',bg:'#fff5f5',border:'#fecaca',icon:'🔴'};
+  if(diffDays<=30) return{label:diffDays+'d',days:diffDays, color:'#f59e0b',bg:'#fffbeb',border:'#fde68a',icon:'🟡'};
+  if(diffDays<=90) return{label:diffDays+'d',days:diffDays, color:'#3b82f6',bg:'#eff6ff',border:'#bfdbfe',icon:'🔵'};
+  return null; // safe — no alert needed
+}
+
+async function renderExpiry(){
+  // Fetch real-time expiry data directly from the database
+  try{
+    const res=await fetch(`${API}/expiry-alerts?days=90`);
+    if(!res.ok) throw new Error('Server error '+res.status);
+    const raw=await res.json();
+    // Merge into allMedicines format
+    var expiryData=raw.map(m=>({
+      id:m.id, name:m.name||'', category:m.category||'General',
+      stock:m.stock??0, expiry_date:m.expiry_date||null, created_at:m.created_at||null
+    }));
+  }catch(e){
+    showToast('Failed to load expiry data: '+e.message,'#ef4444');
+    var expiryData=allMedicines.filter(m=>m.expiry_date);
+  }
+  const data=expiryData;
+  // Also rebuild the full list categories using allMedicines for "no expiry date" section
+  const noExpiry=allMedicines.filter(m=>!m.expiry_date);
+  if(data.length===0){
+    document.getElementById('expiryContent').innerHTML=`<div class="empty"><div class="empty-icon">📅</div><div class="empty-msg">No medicines in inventory yet.</div></div>`;
+    return;
+  }
+
+  const today=new Date(); today.setHours(0,0,0,0);
+
+  // Categorise from real-time API data
+  const expired   = data.filter(m=>{ const e=new Date(m.expiry_date);e.setHours(0,0,0,0); return e<today; });
+  const within7   = data.filter(m=>{ const e=new Date(m.expiry_date);e.setHours(0,0,0,0); const d=Math.round((e-today)/86400000); return d>=0&&d<=7; });
+  const within30  = data.filter(m=>{ const e=new Date(m.expiry_date);e.setHours(0,0,0,0); const d=Math.round((e-today)/86400000); return d>7&&d<=30; });
+  const within90  = data.filter(m=>{ const e=new Date(m.expiry_date);e.setHours(0,0,0,0); const d=Math.round((e-today)/86400000); return d>30&&d<=90; });
+  // noExpiry comes from full allMedicines list (already set above)
+  const safe      = data.filter(m=>{ const e=new Date(m.expiry_date);e.setHours(0,0,0,0); const d=Math.round((e-today)/86400000); return d>90; });
+
+  const total=expired.length+within7.length+within30.length;
+  // Update sidebar badge with real count
+  const expiryBtn=document.getElementById('expiryNavBtn');
+  if(expiryBtn){const eb=expiryBtn.querySelector('.nav-alert-badge');if(eb)eb.remove();if(total>0){const nb=document.createElement('span');nb.className='nav-alert-badge';nb.style.background='#f59e0b';nb.textContent=total;expiryBtn.appendChild(nb);}}
+
+  // Main badge
+  const badge=document.getElementById('expiryBadge');
+  badge.innerHTML=total>0
+    ?`<span style="font-size:11px;font-weight:700;text-transform:uppercase;color:#ef4444;background:#fff5f5;border:1px solid #fecaca;border-radius:6px;padding:3px 9px">${total} need attention</span>`
+    :`<span style="font-size:11px;font-weight:700;text-transform:uppercase;color:#22c55e;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:3px 9px">✅ All expiry dates OK</span>`;
+
+  const section=(title,titleColor,bg,border,leftBorder,items,emptyMsg,showDays)=>`
+    <div class="alert-section">
+      <div class="alert-section-hdr">
+        <span class="alert-section-title" style="color:${titleColor}">${title}</span>
+        <span class="alert-count-badge" style="color:${titleColor};background:${bg};border-color:${border}">${items.length} medicine${items.length!==1?'s':''}</span>
+      </div>
+      ${items.length===0
+        ?`<div style="color:var(--muted2);font-size:13px;padding:10px 0;font-style:italic">${emptyMsg}</div>`
+        :items.map((m,i)=>{
+          const today2=new Date();today2.setHours(0,0,0,0);
+          const exp=m.expiry_date?new Date(m.expiry_date):null;
+          if(exp) exp.setHours(0,0,0,0);
+          const diffDays=exp?Math.round((exp-today2)/86400000):null;
+          const daysLabel=diffDays===null?'No date'
+            :diffDays<0?`Expired ${Math.abs(diffDays)} day${Math.abs(diffDays)!==1?'s':''} ago`
+            :diffDays===0?'Expires TODAY'
+            :`Expires in ${diffDays} day${diffDays!==1?'s':''}`;
+          return `
+          <div class="alert-card" style="border-color:${border};border-left:4px solid ${leftBorder};animation-delay:${i*.05}s">
+            <div class="alert-card-icon" style="background:${bg};font-size:20px">${diffDays===null?'❓':diffDays<0?'💀':diffDays<=7?'🔴':diffDays<=30?'🟡':'🔵'}</div>
+            <div style="flex:1">
+              <div style="font-weight:700;font-size:14px">${esc(m.name)}</div>
+              <div style="font-size:12px;color:var(--muted2);margin-top:2px">${esc(m.category||'General')} · Stock: ${m.stock} units</div>
+            </div>
+            <div style="text-align:right;margin-right:8px">
+              <div style="font-size:12px;font-weight:700;color:${leftBorder}">${daysLabel}</div>
+              <div style="font-size:11px;color:var(--muted2);margin-top:2px">${m.expiry_date||'—'}</div>
+            </div>
+            <div style="display:flex;gap:7px">
+              <button class="edit-btn" onclick="openEdit(${m.id})">✏️ Edit</button>
+              <button class="del-btn" onclick="deleteMedicine(${m.id})">🗑</button>
+            </div>
+          </div>`}).join('')}
+    </div>`;
+
+  document.getElementById('expiryContent').innerHTML=
+    section('💀 Expired',           '#ef4444','#fff5f5','#fecaca','#ef4444', expired,  'No expired medicines.',   true)+
+    section('🔴 Expiring in 7 days','#ef4444','#fff5f5','#fecaca','#ef4444', within7,  'None expiring this week.', true)+
+    section('🟡 Expiring in 30 days','#f59e0b','#fffbeb','#fde68a','#f59e0b', within30, 'None expiring this month.',true)+
+    section('🔵 Expiring in 90 days','#3b82f6','#eff6ff','#bfdbfe','#3b82f6', within90, 'None expiring in 3 months.',true)+
+    section('✅ Safe (> 90 days)',   '#16a34a','#f0fdf4','#bbf7d0','#22c55e', safe,     'No safe-dated medicines yet.',false)+
+    section('❓ No Expiry Date',     '#6b7a99','#f8faff','#d0e2ff','#94a3b8', noExpiry, 'All medicines have expiry dates set.',false);
+}
+
+/* ── Expiry cell helper (avoids nested template literals) ── */
+function renderExpiryCell(expiry_date){
+  if(!expiry_date) return '<span style="font-size:12px;color:var(--muted2)">—</span>';
+  const today=new Date();today.setHours(0,0,0,0);
+  const ed=new Date(expiry_date);ed.setHours(0,0,0,0);
+  const dd=Math.round((ed-today)/86400000);
+  const ec=dd<0?'#ef4444':dd<=7?'#ef4444':dd<=30?'#f59e0b':dd<=90?'#3b82f6':'#22c55e';
+  const eb=dd<0?'#fff5f5':dd<=7?'#fff5f5':dd<=30?'#fffbeb':dd<=90?'#eff6ff':'#f0fdf4';
+  const elabel=dd<0?'Expired':(dd+'d left');
+  return '<div style="font-size:12px;font-family:var(--mono);color:'+ec+';font-weight:700">'+expiry_date+'</div>'
+       + '<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;background:'+eb+';color:'+ec+';border:1px solid '+ec+'33">'+elabel+'</span>';
+}
+
+/* ── Stock helpers ── */
+function stockColors(s){
+  if(s===0)  return['#ef4444','#fff5f5','#fecaca'];
+  if(s<=50)  return['#f59e0b','#fffbeb','#fde68a'];
+  if(s<=100) return['#3b82f6','#eff6ff','#bfdbfe'];
+  return            ['#22c55e','#f0fdf4','#bbf7d0'];
+}
+function stockLabel(s){return s===0?'OUT':s<=50?'LOW':s<=100?'OK':'GOOD';}
+function stockStyle(s){const[fg,bg,bd]=stockColors(s);return`color:${fg};background:${bg};border-color:${bd}`;}
+
+/* ── Modal ── */
+function openAdd(){
+  editingId=null;
+  document.getElementById('modalTitle').textContent='➕ Add New Medicine';
+  document.getElementById('saveBtn').textContent='💾 Save Medicine';
+  document.getElementById('m-name').value='';
+  document.getElementById('m-cat').value='';
+  document.getElementById('m-stock').value='0';
+  document.getElementById('m-expiry').value='';
+  document.getElementById('modalErr').style.display='none';
+  document.getElementById('nameWarn').style.display='none';
+  fdaValidated=false; clearTimeout(fdaCheckTimer);
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('m-name').focus(),100);
+}
+function openEdit(id){
+  const m=allMedicines.find(x=>x.id===id);
+  if(!m) return;
+  editingId=id;
+  document.getElementById('modalTitle').textContent='✏️ Edit Medicine';
+  document.getElementById('saveBtn').textContent='💾 Update Medicine';
+  document.getElementById('m-name').value=m.name;
+  document.getElementById('m-cat').value=m.category||'';
+  document.getElementById('m-stock').value=m.stock;
+  document.getElementById('m-expiry').value=m.expiry_date||'';
+  document.getElementById('modalErr').style.display='none';
+  document.getElementById('nameWarn').style.display='none';
+  fdaValidated=true; // editing — name already existed, skip FDA check
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(e){if(e.target===document.getElementById('overlay')) closeModalDirect();}
+function closeModalDirect(){
+  document.getElementById('overlay').classList.remove('open');
+  // Reset all field styles on close
+  ['m-name','m-cat','m-stock','m-expiry'].forEach(id=>{
+    const inp=document.getElementById(id);
+    if(inp){inp.style.borderColor='';inp.style.background='';}
+    const e=document.getElementById(id+'-err');
+    if(e) e.style.display='none';
+  });
+  document.getElementById('nameWarn').style.display='none';
+  document.getElementById('modalErr').style.display='none';
+}
+
+/* ── Clear single field error style ── */
+function clearFieldStyle(id){
+  const inp=document.getElementById(id);
+  if(inp){inp.style.borderColor='';inp.style.background='';}
+  const e=document.getElementById(id+'-err');
+  if(e) e.style.display='none';
+}
+
+/* ── Live name duplicate checker ── */
+// ── FDA drug validation state ─────────────────────────────────────
+let fdaValidated = false;      // true = API confirmed it's a real drug
+let fdaCheckTimer = null;      // debounce timer
+
+function checkMedName(val){
+  const warn = document.getElementById('nameWarn');
+  const nameErr = document.getElementById('m-name-err');
+  fdaValidated = false;        // reset on every keystroke
+
+  if(!val.trim()){
+    warn.style.display='none';
+    return;
+  }
+
+  // ── 1. Duplicate check (instant, local) ─────────────────────────
+  const match = allMedicines.find(m =>
+    m.name.trim().toLowerCase() === val.trim().toLowerCase() && m.id !== editingId
+  );
+  if(match){
+    warn.style.display='block';
+    warn.style.background='#fff5f5';
+    warn.style.borderColor='#fecaca';
+    warn.style.color='#ef4444';
+    warn.innerHTML='⚠ Already in inventory: <strong>'+esc(match.name)+'</strong> · Stock: '+match.stock+' units';
+    return;
+  } else {
+    warn.style.display='none';
+  }
+
+  // ── 2. FDA API check (debounced 600ms) ───────────────────────────
+  clearTimeout(fdaCheckTimer);
+  // Show checking indicator
+  warn.style.display='block';
+  warn.style.background='#f0f6ff';
+  warn.style.borderColor='#bfdbfe';
+  warn.style.color='#1a6ef5';
+  warn.innerHTML='🔍 Checking drug database...';
+
+  fdaCheckTimer = setTimeout(()=>validateWithFDA(val.trim()), 600);
+}
+
+async function validateWithFDA(name){
+  const warn    = document.getElementById('nameWarn');
+  const nameErr = document.getElementById('m-name-err');
+  const inp     = document.getElementById('m-name');
+
+  try{
+    // Call our own backend — backend calls FDA (avoids CORS issues)
+    const res  = await fetch(`${API}/validate-medicine?name=${encodeURIComponent(name)}`);
+    const data = await res.json();
+
+    if(data.valid){
+      showFDASuccess(name, data, warn, inp, nameErr);
+    } else {
+      fdaValidated = false;
+      warn.style.display='block';
+      warn.style.background='#fff5f5';
+      warn.style.borderColor='#fecaca';
+      warn.style.color='#ef4444';
+      warn.innerHTML='❌ <strong>"'+esc(name)+'"</strong> not found in drug database. Enter a valid medicine name.';
+      inp.style.borderColor='var(--danger)';
+      inp.style.background='#fff5f5';
+      if(nameErr) nameErr.style.display='none';
+    }
+  } catch(e){
+    // Network error — allow saving without validation
+    fdaValidated = true;
+    warn.style.display='block';
+    warn.style.background='#fffbeb';
+    warn.style.borderColor='#fde68a';
+    warn.style.color='#f59e0b';
+    warn.innerHTML='⚠ Drug database unavailable. Saving without verification.';
+  }
+}
+
+
+function showFDASuccess(name, data, warn, inp, nameErr){
+  fdaValidated = true;
+  inp  = inp  || document.getElementById('m-name');
+  warn = warn || document.getElementById('nameWarn');
+  nameErr = nameErr || document.getElementById('m-name-err');
+
+  // data comes from our backend — has .matched .brand .generic directly
+  const matched  = data.matched || name;
+  const brand    = data.brand   || '';
+  const generic  = data.generic || '';
+
+  inp.style.borderColor='#22c55e';
+  inp.style.background='#f0fdf4';
+  if(nameErr) nameErr.style.display='none';
+
+  warn.style.display='block';
+  warn.style.background='#f0fdf4';
+  warn.style.borderColor='#bbf7d0';
+  warn.style.color='#16a34a';
+  warn.innerHTML='✅ Verified: <strong>'+esc(matched)+'</strong> found in drug database'
+    +(generic && brand && generic.toLowerCase()!==brand.toLowerCase()
+      ? ' <span style="font-size:11px;color:#6b7a99">(generic: '+esc(generic)+')</span>' : '');
+}
+
+
+/* ── Save ── */
+async function saveMedicine(){
+  const name  =document.getElementById('m-name').value.trim();
+  const cat   =document.getElementById('m-cat').value||'General';
+  const stock =parseInt(document.getElementById('m-stock').value)||0;
+  const expiry=document.getElementById('m-expiry').value||null;
+  // ── Helper to show field-level error ──
+  function fieldErr(inputId, msg){
+    const inp=document.getElementById(inputId);
+    inp.style.borderColor='var(--danger)';
+    inp.style.background='#fff5f5';
+    const errEl=document.getElementById(inputId+'-err');
+    if(errEl){errEl.style.display='block';errEl.textContent=msg;}
+  }
+  function clearFieldErrs(){
+    ['m-name','m-cat','m-stock','m-expiry'].forEach(id=>{
+      const inp=document.getElementById(id);
+      if(inp){inp.style.borderColor='';inp.style.background='';}
+      const e=document.getElementById(id+'-err');
+      if(e) e.style.display='none';
+    });
+    document.getElementById('modalErr').style.display='none';
+    document.getElementById('nameWarn').style.display='none';
+  }
+  clearFieldErrs();
+
+  let hasError=false;
+
+  // 1. Name required
+  if(!name){
+    fieldErr('m-name','Medicine name is required');
+    hasError=true;
+  } else if(name.length<2){
+    fieldErr('m-name','Name must be at least 2 characters');
+    hasError=true;
+  } else if(name.length>255){
+    fieldErr('m-name','Name must be under 255 characters');
+    hasError=true;
+  }
+
+  // 2. Category required
+  const catVal=document.getElementById('m-cat').value;
+  if(!catVal){
+    fieldErr('m-cat','Please select a category');
+    hasError=true;
+  }
+
+  // 3. Stock must be 0 or positive
+  const stockRaw=document.getElementById('m-stock').value;
+  if(stockRaw===''||stockRaw===null){
+    fieldErr('m-stock','Stock count is required');
+    hasError=true;
+  } else if(stock<0){
+    fieldErr('m-stock','Stock cannot be negative');
+    hasError=true;
+  } else if(stock>99999){
+    fieldErr('m-stock','Stock value seems too large (max 99999)');
+    hasError=true;
+  }
+
+  // 4. Expiry date must be today or future (only if provided)
+  if(expiry){
+    const today=new Date(); today.setHours(0,0,0,0);
+    const expDate=new Date(expiry); expDate.setHours(0,0,0,0);
+    if(expDate<today){
+      fieldErr('m-expiry','Expiry date cannot be in the past');
+      hasError=true;
+    }
+  }
+
+  // 5. FDA validation (skip when editing)
+  if(!hasError && !editingId){
+    if(!fdaValidated){
+      await validateWithFDA(name);
+      // Only block if explicitly invalid (not if offline)
+      if(!fdaValidated){
+        const warnText = document.getElementById('nameWarn').innerHTML;
+        if(warnText.includes('❌')){
+          fieldErr('m-name','Medicine not found in drug database. Enter a valid medicine name.');
+          hasError=true;
+        } else {
+          // Offline or warning — allow saving
+          fdaValidated = true;
+        }
+      }
+    }
+  }
+
+  // 6. Duplicate name check (skip when editing the same medicine)
+  if(!hasError){
+    const duplicate=allMedicines.find(m=>
+      m.name.trim().toLowerCase()===name.toLowerCase() && m.id!==editingId
+    );
+    if(duplicate){
+      fieldErr('m-name','"'+duplicate.name+'" already exists in inventory (Stock: '+duplicate.stock+' units)');
+      hasError=true;
+    }
+  }
+
+  if(hasError) return;
+  const btn=document.getElementById('saveBtn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Saving…';
+  document.getElementById('modalErr').style.display='none';
+  try{
+    // Send exact field names matching the backend schema
+    const payload={name, category:cat, stock};
+    if(expiry){ payload.expiry_date=expiry; }
+    let res;
+    if(editingId){
+      res=await fetch(`${API}/medicines/${editingId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    }else{
+      res=await fetch(`${API}/medicines`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    }
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.detail||`Server error ${res.status}`);}
+    closeModalDirect();
+    await loadMedicines();
+    refreshActivePanel();
+    showToast(editingId?'Medicine updated successfully':'Medicine added successfully','#22c55e');
+    editingId=null;
+  }catch(e){
+    document.getElementById('modalErr').style.display='block';
+    document.getElementById('modalErr').textContent='⚠ '+e.message;
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML=editingId!==null?'💾 Update Medicine':'💾 Save Medicine';
+  }
+}
+
+/* ── Dispense ── */
+async function dispenseMedicine(id){
+  const m=allMedicines.find(x=>x.id===id);
+  if(!m) return;
+  if(m.stock===0){showToast('This medicine is out of stock!','#ef4444');return;}
+  const qty=parseInt(prompt(`Dispense "${m.name}" (current stock: ${m.stock})\nEnter quantity to dispense:`));
+  if(!qty||qty<=0) return;
+  if(qty>m.stock){showToast(`Cannot dispense ${qty} — only ${m.stock} in stock`,'#ef4444');return;}
+  try{
+    const res=await fetch(`${API}/dispense/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({quantity:qty})});
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.detail||'Dispense failed');}
+    await loadMedicines();
+    refreshActivePanel();
+    showToast(`Dispensed ${qty} unit${qty>1?'s':''} of ${m.name}`,'#22c55e');
+  }catch(e){showToast(e.message,'#ef4444');}
+}
+
+/* ── Delete ── */
+async function deleteMedicine(id){
+  if(!confirm('Delete this medicine from stock?')) return;
+  try{
+    const res=await fetch(`${API}/medicines/${id}`,{method:'DELETE'});
+    if(!res.ok) throw new Error(`Server error ${res.status}`);
+    await loadMedicines();
+    refreshActivePanel();
+    showToast('Medicine deleted','#ef4444');
+  }catch(e){showToast('Delete failed: '+e.message,'#ef4444');}
+}
+
+/* ── Billing: live medicine search ── */
+let selectedMedicine=null;
+
+function billMedSearch(q){
+  selectedMedicine=null;
+  showStockInfo(null);
+  const box=document.getElementById('billSuggest');
+  if(!q.trim()){box.style.display='none';return;}
+  const matches=allMedicines.filter(m=>m.name.toLowerCase().includes(q.toLowerCase()));
+  if(matches.length===0){box.style.display='none';return;}
+  box.innerHTML=matches.map(m=>{
+    const [fg,bg,bd]=stockColors(m.stock);
+    return `<div onclick="selectBillMed(${m.id})" style="padding:11px 16px;cursor:pointer;
+      display:flex;align-items:center;gap:12px;border-bottom:1px solid #f1f5fe;
+      transition:background .15s" onmouseover="this.style.background='var(--blue-light)'"
+      onmouseout="this.style.background=''">
+      <span style="font-size:18px">💊</span>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:14px">${esc(m.name)}</div>
+        <div style="font-size:11px;color:var(--muted2)">${esc(m.category)}</div>
+      </div>
+      <span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;border:1px solid;
+        color:${fg};background:${bg};border-color:${bd}">${m.stock} units</span>
+    </div>`;
+  }).join('');
+  box.style.display='block';
+}
+
+function selectBillMed(id){
+  selectedMedicine=allMedicines.find(m=>m.id===id);
+  if(!selectedMedicine) return;
+  document.getElementById('billMedicine').value=selectedMedicine.name;
+  hideSuggest();
+  showStockInfo(selectedMedicine);
+  updateBillTotal();
+}
+
+function hideSuggest(){
+  document.getElementById('billSuggest').style.display='none';
+}
+
+function showStockInfo(m){
+  const el=document.getElementById('billStockInfo');
+  if(!m){el.style.display='none';return;}
+  const [fg,bg,bd]=stockColors(m.stock);
+  el.style.display='block';
+  if(m.stock===0){
+    el.innerHTML=`<span style="color:#ef4444;font-weight:700">🚫 Out of Stock — cannot dispense</span>`;
+  } else {
+    el.innerHTML=`<span style="color:${fg};font-weight:700">📦 Available Stock: ${m.stock} units</span>`;
+  }
+}
+
+function updateBillTotal(){
+  const qty=parseInt(document.getElementById('billQty').value)||0;
+  const price=parseFloat(document.getElementById('billPrice').value)||0;
+  const preview=document.getElementById('billTotalPreview');
+  const amt=document.getElementById('billTotalAmt');
+  if(qty>0&&price>0){
+    preview.style.display='flex';
+    amt.textContent='₹'+(qty*price).toFixed(2);
+  } else {
+    preview.style.display='none';
+  }
+}
+
+/* ── Billing: generate bill + dispense from DB ── */
+async function generateBill(){
+  const patient=document.getElementById('billPatient').value.trim();
+  const medName=document.getElementById('billMedicine').value.trim();
+  const qty=parseInt(document.getElementById('billQty').value)||0;
+  const price=parseFloat(document.getElementById('billPrice').value)||0;
+  const errEl=document.getElementById('billErr');
+  errEl.style.display='none';
+
+  // Validate inputs
+  if(!patient){errEl.style.display='block';errEl.textContent='⚠ Enter patient name';return;}
+  if(!medName){errEl.style.display='block';errEl.textContent='⚠ Enter medicine name';return;}
+  if(qty<=0){errEl.style.display='block';errEl.textContent='⚠ Enter a valid quantity';return;}
+  if(price<=0){errEl.style.display='block';errEl.textContent='⚠ Enter a valid price per unit';return;}
+
+  // Find medicine in local list (refresh first to get latest stock)
+  await loadMedicines();
+  const med=allMedicines.find(m=>m.name.toLowerCase()===medName.toLowerCase())
+         || allMedicines.find(m=>m.name.toLowerCase().includes(medName.toLowerCase()));
+
+  if(!med){
+    errEl.style.display='block';
+    errEl.textContent=`⚠ Medicine "${medName}" not found in inventory`;
+    return;
+  }
+
+  // Check stock availability
+  if(med.stock===0){
+    errEl.style.display='block';
+    errEl.textContent=`🚫 "${med.name}" is out of stock`;
+    showStockInfo(med);
+    return;
+  }
+  if(qty>med.stock){
+    errEl.style.display='block';
+    errEl.textContent=`⚠ Not enough stock — requested ${qty}, available ${med.stock}`;
+    showStockInfo(med);
+    return;
+  }
+
+  // Dispense — deduct from database
+  const btn=document.getElementById('billBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span> Processing…';
+
+  try{
+    const res=await fetch(`${API}/dispense/${med.id}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({quantity:qty})
+    });
+    if(!res.ok){
+      const e=await res.json().catch(()=>({}));
+      throw new Error(e.detail||`Server error ${res.status}`);
+    }
+
+    // Reload medicines to get updated stock
+    await loadMedicines();
+    const updatedMed=allMedicines.find(m=>m.id===med.id);
+    const remaining=updatedMed?updatedMed.stock:med.stock-qty;
+    const total=qty*price;
+    const now=new Date();
+
+    // Show receipt
+    document.getElementById('billOutput').innerHTML=`
+      <div class="bill-receipt">
+        <div style="text-align:center;margin-bottom:22px">
+          <div style="font-size:36px;margin-bottom:8px">🧾</div>
+          <div style="font-weight:900;font-size:18px;color:var(--text)">MediCore Pharmacy</div>
+          <div style="font-size:12px;color:var(--muted2);margin-top:4px">
+            ${now.toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}
+            &nbsp;·&nbsp; ${now.toLocaleTimeString('en-IN')}
+          </div>
+        </div>
+        <div class="bill-row"><span class="bill-label">Patient</span><strong>${esc(patient)}</strong></div>
+        <div class="bill-row"><span class="bill-label">Medicine</span><strong>${esc(med.name)}</strong></div>
+        <div class="bill-row"><span class="bill-label">Category</span><strong>${esc(med.category)}</strong></div>
+        <div class="bill-row"><span class="bill-label">Quantity Dispensed</span><strong>${qty} units</strong></div>
+        <div class="bill-row"><span class="bill-label">Price / unit</span><strong>&#8377;${price.toFixed(2)}</strong></div>
+        <div class="bill-row"><span class="bill-label">Total Amount</span><strong>&#8377;${total.toFixed(2)}</strong></div>
+        <div class="bill-row">
+          <span class="bill-label">Remaining Stock</span>
+          <strong style="color:${remaining<=50?'#f59e0b':'#22c55e'}">${remaining} units</strong>
+        </div>
+        <div style="margin-top:20px;text-align:center">
+          <span style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+            color:#22c55e;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:5px 16px">
+            ✓ DISPENSED &amp; PAID
+          </span>
+        </div>
+        <div style="margin-top:16px;text-align:center">
+          <button onclick="clearBill()" style="font-size:12px;color:var(--blue);background:none;border:none;
+            cursor:pointer;font-family:var(--font);font-weight:600;text-decoration:underline">
+            + New Bill
+          </button>
+        </div>
+      </div>`;
+
+    refreshActivePanel();
+    showToast(`Dispensed ${qty} unit${qty>1?'s':''} of ${med.name}`, '#22c55e');
+
+  }catch(e){
+    errEl.style.display='block';
+    errEl.textContent='⚠ '+e.message;
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='🧾 Dispense &amp; Generate Bill';
+  }
+}
+
+function clearBill(){
+  document.getElementById('billPatient').value='';
+  document.getElementById('billMedicine').value='';
+  document.getElementById('billQty').value='';
+  document.getElementById('billPrice').value='';
+  document.getElementById('billErr').style.display='none';
+  document.getElementById('billStockInfo').style.display='none';
+  document.getElementById('billTotalPreview').style.display='none';
+  selectedMedicine=null;
+  document.getElementById('billOutput').innerHTML=`
+    <div style="min-height:360px;background:var(--white);border:2px dashed var(--border);
+      border-radius:18px;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;color:var(--muted2);text-align:center;padding:32px">
+      <div style="font-size:48px;margin-bottom:12px;opacity:.3">🧾</div>
+      <div style="font-size:14px;font-weight:600">Receipt will appear here</div>
+      <div style="font-size:12px;margin-top:6px">Fill the form and click Generate Bill</div>
+    </div>`;
+}
+
+/* ── Refresh active panel ── */
+function refreshActivePanel(){
+  if(document.getElementById('panel-dashboard').classList.contains('active')) renderDashboard();
+  if(document.getElementById('panel-stock').classList.contains('active'))     renderStockTable(allMedicines);
+  if(document.getElementById('panel-alerts').classList.contains('active'))    renderAlerts();
+  if(document.getElementById('panel-expiry').classList.contains('active'))    renderExpiry();
+  updateExpiryBadge();
+}
+
+/* ── Email Settings (localStorage) ── */
+function loadEmailSettings(){
+  const s=JSON.parse(localStorage.getItem('medicore_email_settings')||'{}');
+  if(s.email)  document.getElementById('settingEmail').value=s.email;
+  if(s.sender) document.getElementById('settingSender').value=s.sender;
+  if(s.pass)   document.getElementById('settingPass').value=s.pass;
+  if(s.email)  document.getElementById('emailSavedBadge').style.display='inline-block';
+  if(typeof s.alertOutStock !=='undefined') document.getElementById('alertOutStock').checked=s.alertOutStock;
+  if(typeof s.alertLowStock !=='undefined') document.getElementById('alertLowStock').checked=s.alertLowStock;
+  if(typeof s.alertExpired  !=='undefined') document.getElementById('alertExpired').checked=s.alertExpired;
+}
+
+function saveEmailSettings(){
+  const email =document.getElementById('settingEmail').value.trim();
+  const sender=document.getElementById('settingSender').value.trim();
+  const pass  =document.getElementById('settingPass').value.trim();
+
+  // Validate
+  if(!email){
+    document.getElementById('settingEmailErr').style.display='block';
+    document.getElementById('settingEmailErr').textContent='Pharmacist email is required';
+    return;
+  }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    document.getElementById('settingEmailErr').style.display='block';
+    document.getElementById('settingEmailErr').textContent='Enter a valid email address';
+    return;
+  }
+  if(!sender){
+    document.getElementById('settingErr').style.display='block';
+    document.getElementById('settingErr').textContent='Sender Gmail address is required';
+    return;
+  }
+  if(!pass){
+    document.getElementById('settingErr').style.display='block';
+    document.getElementById('settingErr').textContent='Gmail App Password is required';
+    return;
+  }
+
+  const settings={
+    email, sender, pass,
+    alertOutStock: document.getElementById('alertOutStock').checked,
+    alertLowStock: document.getElementById('alertLowStock').checked,
+    alertExpired:  document.getElementById('alertExpired').checked,
+  };
+  localStorage.setItem('medicore_email_settings', JSON.stringify(settings));
+  document.getElementById('emailSavedBadge').style.display='inline-block';
+  document.getElementById('settingErr').style.display='none';
+  document.getElementById('settingEmailErr').style.display='none';
+  showToast('✅ Email settings saved!','#22c55e');
+}
+
+function clearSettingErr(){
+  document.getElementById('settingErr').style.display='none';
+  document.getElementById('settingEmailErr').style.display='none';
+}
+
+function togglePassVis(){
+  const inp=document.getElementById('settingPass');
+  const btn=document.getElementById('passToggleBtn');
+  if(inp.type==='password'){inp.type='text';btn.textContent='🙈';}
+  else{inp.type='password';btn.textContent='👁️';}
+}
+
+async function testAlertEmail(){
+  const btn=document.getElementById('testEmailBtn');
+  const res=document.getElementById('testEmailResult');
+  const s=JSON.parse(localStorage.getItem('medicore_email_settings')||'{}');
+  if(!s.email||!s.sender||!s.pass){
+    res.style.display='block';
+    res.style.background='#fff5f5';res.style.color='#ef4444';res.style.border='1px solid #fecaca';
+    res.textContent='⚠ Please save your email settings first';
+    return;
+  }
+  btn.disabled=true; btn.textContent='📤 Sending...';
+  try{
+    const r=await fetch(`${API}/send-alerts`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        receiver_email: s.email,
+        sender_email:   s.sender,
+        sender_pass:    s.pass,
+        alert_out_stock: s.alertOutStock!==false,
+        alert_low_stock: s.alertLowStock!==false,
+        alert_expired:   s.alertExpired!==false,
+      })
+    });
+    const data=await r.json();
+    res.style.display='block';
+    if(data.sent){
+      res.style.background='#f0fdf4';res.style.color='#22c55e';res.style.border='1px solid #bbf7d0';
+      res.textContent='✅ Test email sent to '+s.email+' — '+data.total+' alert(s) found';
+    } else if(data.error){
+      res.style.background='#fff5f5';res.style.color='#ef4444';res.style.border='1px solid #fecaca';
+      res.textContent='❌ '+data.error;
+    } else {
+      res.style.background='#f0fdf4';res.style.color='#22c55e';res.style.border='1px solid #bbf7d0';
+      res.textContent='✅ No alerts found — all medicines are OK. No email needed.';
+    }
+  }catch(e){
+    res.style.display='block';
+    res.style.background='#fff5f5';res.style.color='#ef4444';res.style.border='1px solid #fecaca';
+    res.textContent='❌ Failed to reach server: '+e.message;
+  }
+  btn.disabled=false; btn.textContent='📧 Send Test Email';
+}
+
+/* ── Email Alert & Scheduler ── */
+let alertEmailSent=false;
+async function sendAlertEmail(){
+  if(alertEmailSent) return;
+  alertEmailSent=true;
+  try{
+    const res=await fetch(`${API}/send-alerts`,{method:'POST'});
+    const data=await res.json();
+    if(data.sent){
+      showToast('📧 Alert email sent — '+data.total+' medicine'+(data.total!==1?'s':'')+' need attention','#1a6ef5');
+    } else if(data.error){
+      console.warn('[MediCore] Email not sent:',data.error);
+    }
+  }catch(e){console.warn('[MediCore] Email alert failed:',e.message);}
+  loadSchedulerStatus();
+}
+
+async function loadSchedulerStatus(){
+  try{
+    const res=await fetch(`${API}/scheduler-status`);
+    const data=await res.json();
+    const widget=document.getElementById('schedulerWidget');
+    if(!widget||!data.running){if(widget)widget.style.display='none';return;}
+    const jobs=data.jobs||[];
+    let rows=jobs.map(j=>{
+      const next=j.next_run==='None'?'—':new Date(j.next_run).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true});
+      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e8f0fe;font-size:13px"><span>'+j.name+'</span><span style="font-weight:700;color:#1a6ef5">'+next+'</span></div>';
+    }).join('');
+    widget.innerHTML=
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">'
+      +'<span style="width:9px;height:9px;background:#22c55e;border-radius:50%;display:inline-block;box-shadow:0 0 0 3px #dcfce7"></span>'
+      +'<span style="font-weight:800;font-size:14px;color:#1a6ef5">Auto Email Scheduler</span>'
+      +'<span style="margin-left:auto;font-size:11px;background:#dcfce7;color:#16a34a;font-weight:700;padding:2px 9px;border-radius:20px">RUNNING</span></div>'
+      +rows
+      +'<button onclick="triggerNow()" style="margin-top:12px;width:100%;padding:8px;background:#1a6ef5;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">📧 Send Alert Now</button>';
+    widget.style.display='block';
+  }catch(e){console.warn('Scheduler status failed:',e);}
+}
+
+async function triggerNow(){
+  showToast('Sending alert email...','#1a6ef5');
+  try{
+    const res=await fetch(`${API}/trigger-alert-now`,{method:'POST'});
+    const data=await res.json();
+    if(data.sent) showToast('📧 Alert sent to '+data.receiver,'#22c55e');
+    else showToast('ℹ️ No alerts to send right now','#f59e0b');
+  }catch(e){showToast('Failed: '+e.message,'#ef4444');}
+}
+
+/* ── Toast ── */
+function showToast(msg,color){
+  const t=document.getElementById('toast');
+  const icon=color==='#22c55e'?'✓':color==='#ef4444'?'✕':'ℹ';
+  t.innerHTML=`<span style="font-size:18px;color:${color}">${icon}</span><span>${msg}</span>`;
+  t.style.display='flex';t.style.borderLeft=`4px solid ${color}`;
+  clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ── Init ── */
+loadMedicines().then(()=>{
+  renderDashboard();
+  loadEmailSettings();   // load saved email settings into form
+  sendAlertEmail();      // auto-send alert if configured
+});
+</script>
+</body>
+</html>

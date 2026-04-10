@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediCore — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f7ff;--white:#fff;--blue:#1849f5;--blue2:#0f35cc;
+  --blue-light:#e8effe;--blue-mid:#c7d4fd;--border:#dde4f7;
+  --text:#0d1440;--muted:#6170a0;--muted2:#9aa3c2;
+  --danger:#e53e3e;--success:#16a34a;--warn:#d97706;
+  --display:'Syne',sans-serif;--body:'DM Sans',sans-serif;
+}
+html,body{height:100%;background:var(--bg);}
+body{font-family:var(--body);color:var(--text);}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--blue-mid);border-radius:99px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes toastIn{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* ── Sidebar ── */
+.sidebar{width:230px;background:var(--blue);display:flex;flex-direction:column;flex-shrink:0;box-shadow:4px 0 20px rgba(24,73,245,.2);}
+.sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid rgba(255,255,255,.15);display:flex;align-items:center;gap:12px;}
+.logo-icon{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.logo-name{font-family:var(--display);font-weight:800;font-size:16px;color:#fff;}
+.logo-role{font-size:10px;color:rgba(255,255,255,.55);font-weight:600;text-transform:uppercase;letter-spacing:.08em;}
+nav{flex:1;padding:14px 10px;}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:11px;margin-bottom:3px;background:transparent;border:1px solid transparent;color:rgba(255,255,255,.7);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--body);transition:.18s;text-align:left;}
+.nav-btn:hover{background:rgba(255,255,255,.12);color:#fff;}
+.nav-btn.active{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.25);color:#fff;font-weight:700;}
+.nav-dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:#fff;}
+.pending-badge{margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;padding:1px 8px;font-size:10px;font-weight:700;display:none;}
+.sidebar-bottom{padding:12px 10px 18px;border-top:1px solid rgba(255,255,255,.15);}
+.logout-btn{width:100%;padding:9px;border-radius:10px;font-family:var(--body);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);font-size:12px;font-weight:600;cursor:pointer;transition:.2s;}
+.logout-btn:hover{background:rgba(255,255,255,.2);color:#fff;}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(24,73,245,.05);}
+.topbar-title{font-family:var(--display);font-weight:800;font-size:17px;}
+.admin-chip{background:var(--blue-light);border:1px solid var(--blue-mid);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--blue);font-weight:700;}
+.content{flex:1;overflow:auto;padding:24px;}
+.panel{display:none;animation:fadeUp .35s ease both;}.panel.active{display:block;}
+
+/* ── Stats grid ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(24,73,245,.05);}
+.stat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.stat-icon{font-size:20px;}
+.stat-chip{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:20px;border:1px solid;}
+.stat-value{font-family:var(--display);font-size:28px;font-weight:800;}
+.stat-label{font-size:12px;color:var(--muted);margin-top:3px;}
+
+/* ── Role row ── */
+.role-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px;}
+.role-card{background:var(--white);border:1px solid var(--border);border-radius:13px;padding:16px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 6px rgba(24,73,245,.04);}
+.role-icon-box{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.role-count{font-family:var(--display);font-size:22px;font-weight:800;}
+.role-name{font-size:12px;color:var(--muted);}
+
+/* ── Table card ── */
+.table-card{background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(24,73,245,.04);}
+.table-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);}
+.table-title{font-family:var(--display);font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px;}
+.search-inp{background:var(--bg);border:1.5px solid var(--border);color:var(--text);font-family:var(--body);font-size:13px;border-radius:9px;padding:7px 12px;outline:none;width:200px;transition:.2s;}
+.search-inp:focus{border-color:var(--blue);}
+.refresh-btn{padding:7px 13px;border-radius:9px;background:var(--blue-light);border:1px solid var(--blue-mid);color:var(--blue);cursor:pointer;font-size:12px;font-weight:600;font-family:var(--body);transition:.2s;}
+.refresh-btn:hover{background:var(--blue-mid);}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:var(--blue-light);}
+thead th{padding:10px 16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);text-align:left;}
+tbody tr{border-bottom:1px solid #f1f5fe;transition:.15s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#f8fbff;}
+td{padding:12px 16px;font-size:13px;vertical-align:middle;}
+.td-name{font-weight:600;}
+.td-email{color:var(--muted);font-size:12px;}
+.role-badge,.status-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:20px;border:1px solid;}
+.actions{display:flex;gap:6px;flex-wrap:wrap;}
+.btn-approve{background:#f0fdf4;border:1px solid #bbf7d0;color:var(--success);border-radius:7px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--body);transition:.15s;}
+.btn-approve:hover{background:#dcfce7;}
+.btn-reject{background:#fff5f5;border:1px solid #fecaca;color:var(--danger);border-radius:7px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--body);transition:.15s;}
+.btn-reject:hover{background:#fee2e2;}
+.btn-suspend{background:#fffbeb;border:1px solid #fde68a;color:var(--warn);border-radius:7px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--body);transition:.15s;}
+.btn-delete{background:#fff5f5;border:1px solid #fecaca;color:#9b1c1c;border-radius:7px;padding:4px 11px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--body);transition:.15s;}
+.empty{text-align:center;padding:40px;color:var(--muted2);font-size:13px;}
+.loading{text-align:center;padding:32px;color:var(--muted2);font-size:13px;}
+
+/* ── Create form ── */
+.create-card{background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(24,73,245,.04);margin-bottom:18px;}
+.create-hdr{padding:16px 20px;border-bottom:1px solid var(--border);font-family:var(--display);font-weight:700;font-size:14px;}
+.create-body{padding:20px;}
+.otp-note{background:var(--blue-light);border:1px solid var(--blue-mid);border-radius:10px;padding:11px 14px;font-size:12px;color:var(--blue);font-weight:500;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px;}
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px;}
+.field-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);display:block;margin-bottom:5px;}
+.field-input{width:100%;background:var(--bg);border:1.5px solid var(--border);color:var(--text);font-family:var(--body);font-size:13px;border-radius:9px;padding:10px 12px;outline:none;transition:.2s;}
+.field-input:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(24,73,245,.08);}
+.field-input::placeholder{color:var(--muted2);}
+.btn-create-doctor{padding:10px 20px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;font-weight:700;font-size:13px;border:none;cursor:pointer;font-family:var(--body);transition:.2s;}
+.btn-create-doctor:hover{transform:translateY(-1px);}
+.btn-create-pharm{padding:10px 20px;border-radius:10px;background:linear-gradient(135deg,#be185d,#9d174d);color:#fff;font-weight:700;font-size:13px;border:none;cursor:pointer;font-family:var(--body);transition:.2s;}
+.btn-create-pharm:hover{transform:translateY(-1px);}
+.btn-create-patient{padding:10px 20px;border-radius:10px;background:linear-gradient(135deg,#0891b2,#0e7490);color:#fff;font-weight:700;font-size:13px;border:none;cursor:pointer;font-family:var(--body);transition:.2s;}
+.btn-create-patient:hover{transform:translateY(-1px);}
+.btn-autogen{padding:10px 16px;border-radius:10px;background:var(--blue-light);border:1px solid var(--blue-mid);color:var(--blue);font-weight:600;font-size:12px;cursor:pointer;font-family:var(--body);}
+.form-msg{font-size:12px;font-weight:600;margin-left:4px;}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top:2px solid #fff;border-radius:50%;animation:spin .7s linear infinite;}
+
+.toast{position:fixed;bottom:22px;right:22px;z-index:999;background:var(--white);border-radius:11px;padding:11px 18px;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.1);display:none;align-items:center;gap:8px;animation:toastIn .28s ease both;}
+.dash-stat-card{background:var(--white);border:1px solid var(--border);
+  border-radius:14px;padding:20px;box-shadow:0 2px 12px rgba(26,73,245,.06);
+  transition:transform .2s,box-shadow .2s;}
+.dash-stat-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(26,73,245,.1);}
+.dsc-label{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;}
+.dsc-value{font-size:34px;font-weight:900;line-height:1;margin-bottom:4px;}
+.dsc-sub{font-size:11px;color:var(--muted2);display:flex;align-items:center;gap:4px;}
+.dsc-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🛡️</div>
+      <div><div class="logo-name">MediCore</div><div class="logo-role">Admin Panel</div></div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="showPanel('dashboard',this)"><span>🏠</span> Dashboard <span class="nav-dot"></span></button>
+      <button class="nav-btn" onclick="showPanel('pending',this)"><span>⏳</span> Pending <span class="pending-badge" id="pendingBadge"></span></button>
+      <button class="nav-btn" onclick="showPanel('allusers',this)"><span>👥</span> All Users</button>
+      <button class="nav-btn" onclick="showPanel('create',this)"><span>➕</span> Create Users</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="logout-btn" onclick="doLogout()">← Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="topbar-title" id="topTitle">Dashboard</span>
+      <span class="admin-chip" id="adminChip">🛡️ Admin</span>
+    </header>
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="panel active" id="panel-dashboard">
+
+        <!-- ── Date filter row ── -->
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px">
+          <div style="font-size:13px;color:var(--muted)">
+            📅 <span id="dashDateLabel">Loading...</span>
+          </div>
+          <button onclick="loadDashboard()" style="background:var(--blue);color:#fff;border:none;
+            border-radius:8px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer">
+            🔄 Refresh
+          </button>
+        </div>
+
+        <!-- ── Top 4 Stat Cards ── -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px" id="statsRow">
+          <div class="dash-stat-card" id="sc-total"></div>
+          <div class="dash-stat-card" id="sc-doctors"></div>
+          <div class="dash-stat-card" id="sc-patients"></div>
+          <div class="dash-stat-card" id="sc-pharm"></div>
+        </div>
+
+        <!-- ── Main Chart: User Registrations over time ── -->
+        <div style="background:var(--white);border:1px solid var(--border);border-radius:16px;
+          padding:24px;margin-bottom:22px;box-shadow:0 2px 12px rgba(26,73,245,.06)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px">
+            <div>
+              <div style="font-weight:800;font-size:15px;color:var(--text)">User Registrations Over Time</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">Monthly breakdown by role</div>
+            </div>
+            <div style="display:flex;gap:14px;font-size:12px">
+              <span style="display:flex;align-items:center;gap:5px">
+                <span style="width:10px;height:10px;border-radius:50%;background:#7c3aed;display:inline-block"></span>Doctors
+              </span>
+              <span style="display:flex;align-items:center;gap:5px">
+                <span style="width:10px;height:10px;border-radius:50%;background:#0891b2;display:inline-block"></span>Patients
+              </span>
+              <span style="display:flex;align-items:center;gap:5px">
+                <span style="width:10px;height:10px;border-radius:50%;background:#be185d;display:inline-block"></span>Pharmacists
+              </span>
+            </div>
+          </div>
+          <div style="height:220px;position:relative">
+            <canvas id="registrationChart"></canvas>
+          </div>
+        </div>
+
+        <!-- ── Bottom Row: 2 charts + 2 stat panels ── -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 200px 200px;gap:16px;margin-bottom:22px">
+
+          <!-- Role Distribution Donut -->
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:16px;
+            padding:20px;box-shadow:0 2px 12px rgba(26,73,245,.06)">
+            <div style="font-weight:700;font-size:13px;color:var(--text);margin-bottom:14px">
+              Role Distribution
+            </div>
+            <div style="height:160px;position:relative">
+              <canvas id="roleDonutChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Login Activity Bar Chart -->
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:16px;
+            padding:20px;box-shadow:0 2px 12px rgba(26,73,245,.06)">
+            <div style="font-weight:700;font-size:13px;color:var(--text);margin-bottom:14px">
+              Login Activity (Last 7 Days)
+            </div>
+            <div style="height:160px;position:relative">
+              <canvas id="loginBarChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Approved vs Rejected -->
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:16px;
+            padding:20px;box-shadow:0 2px 12px rgba(26,73,245,.06)">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Approval Rate</div>
+            <div id="approvalRate" style="font-size:36px;font-weight:900;color:#16a34a;line-height:1">—</div>
+            <div id="approvalSub" style="font-size:11px;color:var(--muted2);margin-top:4px"></div>
+            <div style="margin-top:16px;height:6px;background:#f1f5fe;border-radius:99px;overflow:hidden">
+              <div id="approvalBar" style="height:100%;background:#16a34a;border-radius:99px;
+                transition:width .6s ease;width:0%"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:10px;
+              color:var(--muted2);margin-top:4px">
+              <span>0%</span><span>100%</span>
+            </div>
+            <div style="margin-top:14px;font-size:12px;color:var(--muted)">
+              vs previous period
+            </div>
+          </div>
+
+          <!-- Active Users -->
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:16px;
+            padding:20px;box-shadow:0 2px 12px rgba(26,73,245,.06)">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Active Users</div>
+            <div id="activeUsers" style="font-size:36px;font-weight:900;color:#1849f5;line-height:1">—</div>
+            <div id="activeUsersSub" style="font-size:11px;color:var(--muted2);margin-top:4px"></div>
+            <div style="margin-top:16px">
+              <div style="font-size:11px;color:var(--muted);margin-bottom:6px">By Status</div>
+              <div id="statusBreakdown" style="font-size:12px;color:var(--muted2)"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Recent Logins Table ── -->
+        <div style="background:var(--white);border:1px solid var(--border);border-radius:16px;
+          box-shadow:0 2px 12px rgba(26,73,245,.06)">
+          <div style="display:flex;align-items:center;justify-content:space-between;
+            padding:18px 22px;border-bottom:1px solid var(--border)">
+            <div style="font-weight:800;font-size:15px;color:var(--text)">🕐 Recent Logins</div>
+            <button onclick="loadRecentLogins()" style="font-size:12px;color:var(--blue);
+              background:var(--blue-light);border:1px solid var(--blue-mid);border-radius:8px;
+              padding:5px 12px;cursor:pointer;font-weight:600">🔄 Refresh</button>
+          </div>
+          <div id="recentLoginsTable"><div class="loading">Loading…</div></div>
+        </div>
+
+      </div>
+
+      <!-- ── PENDING ── -->
+      <div class="panel" id="panel-pending">
+        <div class="table-card">
+          <div class="table-hdr">
+            <div class="table-title">⏳ Pending Requests</div>
+            <button class="refresh-btn" onclick="loadPending()">🔄 Refresh</button>
+          </div>
+          <div id="pendingTable"><div class="loading">Loading…</div></div>
+        </div>
+      </div>
+
+      <!-- ── ALL USERS ── -->
+      <div class="panel" id="panel-allusers">
+        <div class="table-card">
+          <div class="table-hdr">
+            <div class="table-title">👥 All Users</div>
+            <div style="display:flex;gap:10px">
+              <input class="search-inp" placeholder="🔍 Search…" oninput="filterUsers(this.value)"/>
+              <button class="refresh-btn" onclick="loadAllUsers()">🔄 Refresh</button>
+            </div>
+          </div>
+          <div id="allUsersTable"><div class="loading">Loading…</div></div>
+        </div>
+      </div>
+
+      <!-- ── CREATE USERS ── -->
+      <div class="panel" id="panel-create">
+
+        <!-- Create Doctor / Pharmacist -->
+        <div class="create-card">
+          <div class="create-hdr">🩺 Create Doctor &nbsp;/&nbsp; 💊 Create Pharmacist</div>
+          <div class="create-body">
+            <div class="otp-note">
+              🔐 No password required — Doctor & Pharmacist will login using <strong>OTP sent to their email</strong>.
+            </div>
+            <div class="form-grid">
+              <div>
+                <label class="field-label">Full Name *</label>
+                <input id="s-name" class="field-input" placeholder="Dr. Ravi Kumar"/>
+              </div>
+              <div>
+                <label class="field-label">Email *</label>
+                <input id="s-email" class="field-input" type="email" placeholder="doctor@hospital.com"/>
+              </div>
+              <div>
+                <label class="field-label">Phone</label>
+                <input id="s-phone" class="field-input" type="tel" placeholder="+91 98765 43210"/>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button class="btn-create-doctor" id="btnDoctor" onclick="createStaff('doctor')">🩺 Create Doctor</button>
+              <button class="btn-create-pharm" id="btnPharm" onclick="createStaff('pharmacist')">💊 Create Pharmacist</button>
+              <span class="form-msg" id="staffMsg"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Create Patient -->
+        <div class="create-card">
+          <div class="create-hdr">🧑‍⚕️ Create Patient Account</div>
+          <div class="create-body">
+            <div class="otp-note">
+              🪪 Patient logs in using their <strong>Patient ID</strong> — OTP shown on screen. No email or password needed.
+            </div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label">Full Name *</label>
+                <input id="p-name" class="field-input" placeholder="Patient full name"/>
+              </div>
+              <div>
+                <label class="field-label">Patient ID *</label>
+                <input id="p-id" class="field-input" placeholder="e.g. PAT001"
+                  style="text-transform:uppercase;font-weight:700;letter-spacing:.06em"
+                  oninput="this.value=this.value.toUpperCase()"/>
+              </div>
+              <div>
+                <label class="field-label">Phone</label>
+                <input id="p-phone" class="field-input" type="tel" placeholder="+91 98765 43210"/>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button class="btn-create-patient" id="btnPatient" onclick="createPatient()">🧑‍⚕️ Create Patient</button>
+              <button class="btn-autogen" onclick="autoGenId()">🔄 Auto-generate ID</button>
+              <span class="form-msg" id="patientMsg"></span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /panel-create -->
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:8000';
+let allUsers = [];
+
+// ── Guard ──
+const currentUser = JSON.parse(localStorage.getItem('mc_user') || '{}');
+if (!currentUser.id || currentUser.role !== 'admin') window.location.href = '/';
+document.getElementById('adminChip').textContent = '🛡️ ' + (currentUser.full_name || 'Admin');
+
+// ── Panel nav ──
+const TITLES = { dashboard:'Dashboard', pending:'Pending Requests', allusers:'All Users', create:'Create Users' };
+function showPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('active'); b.querySelector('.nav-dot')?.remove(); });
+  document.getElementById('panel-' + id).classList.add('active');
+  btn.classList.add('active');
+  const dot = document.createElement('span'); dot.className = 'nav-dot'; btn.appendChild(dot);
+  document.getElementById('topTitle').textContent = TITLES[id];
+  if (id === 'pending')  loadPending();
+  if (id === 'allusers')  loadAllUsers();
+  if (id === 'dashboard') loadDashboard();
+}
+
+// ── Stats ──
+async function loadStats() {
+  try {
+    const res  = await fetch(`${API}/auth/users/stats`);
+    const data = await res.json();
+    const total    = Object.values(data.by_status||{}).reduce((a,b)=>a+b,0);
+    const approved = data.by_status?.approved  || 0;
+    const rejected = data.by_status?.rejected  || 0;
+    const suspended= data.by_status?.suspended || 0;
+    const byRole   = data.by_role || {};
+    const doctors  = byRole.doctor      || 0;
+    const patients = byRole.patient     || 0;
+    const pharms   = byRole.pharmacist  || 0;
+
+    // ── Stat cards ──────────────────────────────────────────────
+    const cards = [
+      { id:'sc-total',   icon:'👥', label:'Total Users',   value:total,   color:'#1849f5', bg:'#e8f0fe', sub:'All roles combined' },
+      { id:'sc-doctors', icon:'🩺', label:'Doctors',       value:doctors, color:'#7c3aed', bg:'#ede9fe', sub:'Medical staff' },
+      { id:'sc-patients',icon:'🧑‍⚕️',label:'Patients',      value:patients,color:'#0891b2', bg:'#e0f2fe', sub:'Registered patients' },
+      { id:'sc-pharm',   icon:'💊', label:'Pharmacists',   value:pharms,  color:'#be185d', bg:'#fce7f3', sub:'Pharmacy staff' },
+    ];
+    cards.forEach(c => {
+      const el = document.getElementById(c.id);
+      if (!el) return;
+      el.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <span style="font-size:28px;width:46px;height:46px;background:${c.bg};border-radius:12px;
+            display:flex;align-items:center;justify-content:center">${c.icon}</span>
+          <span class="dsc-badge" style="background:${c.bg};color:${c.color};border:1px solid ${c.color}22">
+            ↑ Active
+          </span>
+        </div>
+        <div class="dsc-value" style="color:${c.color}">${c.value}</div>
+        <div class="dsc-label">${c.label}</div>
+        <div class="dsc-sub" style="margin-top:4px;color:var(--muted2)">${c.sub}</div>`;
+    });
+
+    // ── Approval rate card ───────────────────────────────────────
+    const rate = total > 0 ? Math.round((approved/total)*100) : 0;
+    const arEl = document.getElementById('approvalRate');
+    if (arEl) arEl.textContent = rate + '%';
+    const asEl = document.getElementById('approvalSub');
+    if (asEl) asEl.textContent = `${approved} approved of ${total} total`;
+    const abEl = document.getElementById('approvalBar');
+    if (abEl) setTimeout(()=>{ abEl.style.width = rate+'%'; }, 200);
+
+    // ── Active users card ────────────────────────────────────────
+    const auEl = document.getElementById('activeUsers');
+    if (auEl) auEl.textContent = approved;
+    const ausEl = document.getElementById('activeUsersSub');
+    if (ausEl) ausEl.textContent = `${approved} of ${total} accounts`;
+    const sbEl = document.getElementById('statusBreakdown');
+    if (sbEl) sbEl.innerHTML = [
+      {label:'Approved', val:approved, color:'#16a34a'},
+      {label:'Rejected', val:rejected, color:'#e53e3e'},
+      {label:'Suspended',val:suspended,color:'#d97706'},
+    ].map(s=>`
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span>${s.label}</span>
+        <span style="font-weight:700;color:${s.color}">${s.val}</span>
+      </div>`).join('');
+
+    // ── Donut chart: role distribution ───────────────────────────
+    const donutCtx = document.getElementById('roleDonutChart');
+    if (donutCtx) {
+      if (window._donutChart) window._donutChart.destroy();
+      window._donutChart = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Doctors','Patients','Pharmacists'],
+          datasets:[{ data:[doctors,patients,pharms],
+            backgroundColor:['#7c3aed','#0891b2','#be185d'],
+            borderWidth:0, hoverOffset:6 }]
+        },
+        options:{ cutout:'65%', plugins:{ legend:{ position:'bottom',
+          labels:{ font:{ size:11 }, padding:10 } } }, animation:{ duration:800 } }
+      });
+    }
+
+    // ── Date label ───────────────────────────────────────────────
+    const dl = document.getElementById('dashDateLabel');
+    if (dl) dl.textContent = new Date().toLocaleDateString('en-IN',
+      {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+  } catch(e) { console.error('Stats error:', e); }
+}
+
+async function loadRecentLogins() {
+  const el = document.getElementById('recentLoginsTable');
+  if (!el) return;
+  el.innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const res  = await fetch(`${API}/auth/users?status=approved`);
+    const data = await res.json();
+    const recent = data.filter(u=>u.last_login)
+      .sort((a,b)=>new Date(b.last_login)-new Date(a.last_login)).slice(0,10);
+
+    if (!recent.length) {
+      el.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted2);font-size:13px">No logins recorded yet</div>';
+      return;
+    }
+    const RC={'admin':'#1849f5','doctor':'#7c3aed','patient':'#0891b2','pharmacist':'#be185d'};
+    const RI={'admin':'🛡️','doctor':'🩺','patient':'🧑‍⚕️','pharmacist':'💊'};
+    el.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px">
+      <thead><tr style="background:var(--bg)">
+        <th style="padding:10px 22px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:700">User</th>
+        <th style="padding:10px 14px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:700">Role</th>
+        <th style="padding:10px 14px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:700">Last Login</th>
+        <th style="padding:10px 22px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2);font-weight:700">Contact</th>
+      </tr></thead><tbody>
+      ${recent.map(u=>{
+        const c=RC[u.role]||'#6b7a99', i=RI[u.role]||'👤';
+        const d=new Date(u.last_login), now=new Date(), ms=now-d;
+        const min=Math.floor(ms/60000), hr=Math.floor(min/60), day=Math.floor(hr/24);
+        const ago=min<1?'Just now':min<60?min+'m ago':hr<24?hr+'h ago':day<7?day+'d ago':
+          d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+        return `<tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:12px 22px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="width:34px;height:34px;border-radius:10px;background:${c}18;
+                display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">${i}</span>
+              <div>
+                <div style="font-weight:700;color:var(--text)">${esc(u.full_name)}</div>
+                <div style="font-size:11px;color:var(--muted2)">#${u.id}</div>
+              </div>
+            </div>
+          </td>
+          <td style="padding:12px 14px">
+            <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;
+              background:${c}18;color:${c}">${u.role}</span>
+          </td>
+          <td style="padding:12px 14px;font-size:12px;color:var(--muted2)">${ago}</td>
+          <td style="padding:12px 22px;font-size:12px;color:var(--muted2);
+            max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            ${esc(u.email||u.patient_id||'—')}
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`;
+
+    // ── Login bar chart (last 7 days) ────────────────────────────
+    const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const dayCounts=new Array(7).fill(0);
+    const now2=new Date(); now2.setHours(23,59,59,999);
+    recent.forEach(u=>{
+      if(!u.last_login) return;
+      const d2=new Date(u.last_login);
+      const diff=Math.floor((now2-d2)/86400000);
+      if(diff<7) dayCounts[6-diff]++;
+    });
+    // All users for better data
+    data.forEach(u=>{
+      if(!u.last_login) return;
+      const d2=new Date(u.last_login);
+      const diff=Math.floor((now2-d2)/86400000);
+      if(diff<7) dayCounts[6-diff]++;
+    });
+    const labels7=Array.from({length:7},(_,i)=>{
+      const d2=new Date(); d2.setDate(d2.getDate()-(6-i));
+      return days[d2.getDay()];
+    });
+    const barCtx=document.getElementById('loginBarChart');
+    if(barCtx){
+      if(window._barChart) window._barChart.destroy();
+      window._barChart=new Chart(barCtx,{
+        type:'bar',
+        data:{labels:labels7,datasets:[{
+          label:'Logins',data:dayCounts,
+          backgroundColor:'rgba(26,73,245,0.75)',
+          borderRadius:6,borderSkipped:false
+        }]},
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false}},
+          scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:10}},
+            grid:{color:'rgba(0,0,0,0.05)'}},
+            x:{ticks:{font:{size:10}},grid:{display:false}}}}
+      });
+    }
+
+  } catch(e){
+    el.innerHTML=`<div style="text-align:center;padding:24px;color:var(--danger);font-size:13px">⚠ ${e.message}</div>`;
+  }
+}
+
+async function loadRegistrationChart() {
+  try {
+    const res  = await fetch(`${API}/auth/users`);
+    const data = await res.json();
+    // Group by month + role
+    const months={};
+    data.forEach(u=>{
+      if(!u.created_at) return;
+      const d=new Date(u.created_at);
+      const key=d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'});
+      if(!months[key]) months[key]={doctor:0,patient:0,pharmacist:0};
+      if(months[key][u.role]!==undefined) months[key][u.role]++;
+    });
+    const labels=Object.keys(months).slice(-8);
+    const mkData=role=>labels.map(l=>months[l]?.[role]||0);
+
+    const ctx=document.getElementById('registrationChart');
+    if(!ctx) return;
+    if(window._regChart) window._regChart.destroy();
+    window._regChart=new Chart(ctx,{
+      type:'line',
+      data:{labels,datasets:[
+        {label:'Doctors',   data:mkData('doctor'),    borderColor:'#7c3aed',
+         backgroundColor:'rgba(124,58,237,.12)',fill:true,tension:.4,pointRadius:4,borderWidth:2},
+        {label:'Patients',  data:mkData('patient'),   borderColor:'#0891b2',
+         backgroundColor:'rgba(8,145,178,.1)',fill:true,tension:.4,pointRadius:4,borderWidth:2},
+        {label:'Pharmacists',data:mkData('pharmacist'),borderColor:'#be185d',
+         backgroundColor:'rgba(190,24,93,.08)',fill:true,tension:.4,pointRadius:4,borderWidth:2},
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{y:{beginAtZero:true,ticks:{stepSize:1,font:{size:10}},
+          grid:{color:'rgba(0,0,0,0.04)'}},
+          x:{ticks:{font:{size:10}},grid:{display:false}}}}
+    });
+  } catch(e){ console.error('Chart error:',e); }
+}
+
+async function loadDashboard() {
+  await loadDashboard();
+  await loadRecentLogins();
+  await loadRegistrationChart();
+}
+
+
+// ── Pending ──
+async function loadPending() {
+  ['dashPending','pendingTable'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.innerHTML = '<div class="loading">Loading…</div>';
+  });
+  try {
+    const res  = await fetch(`${API}/auth/users/pending`);
+    const data = await res.json();
+    const html = buildTable(data, true);
+    ['dashPending','pendingTable'].forEach(id => { const el=document.getElementById(id); if(el) el.innerHTML=html; });
+    const b = document.getElementById('pendingBadge');
+    b.textContent=data.length||''; b.style.display=data.length>0?'inline':'none';
+    loadStats();
+  } catch(e) { ['dashPending','pendingTable'].forEach(id=>{ const el=document.getElementById(id); if(el) el.innerHTML='<div class="empty">Failed to load</div>'; }); }
+}
+
+// ── All Users ──
+async function loadAllUsers() {
+  document.getElementById('allUsersTable').innerHTML = '<div class="loading">Loading…</div>';
+  try {
+    const res = await fetch(`${API}/auth/users`);
+    allUsers  = await res.json();
+    document.getElementById('allUsersTable').innerHTML = buildTable(allUsers, false);
+  } catch { document.getElementById('allUsersTable').innerHTML = '<div class="empty">Failed to load</div>'; }
+}
+function filterUsers(q) {
+  const f = q ? allUsers.filter(u =>
+    u.full_name.toLowerCase().includes(q.toLowerCase()) ||
+    (u.email||'').toLowerCase().includes(q.toLowerCase()) ||
+    (u.patient_id||'').toLowerCase().includes(q.toLowerCase())) : allUsers;
+  document.getElementById('allUsersTable').innerHTML = buildTable(f, false);
+}
+
+// ── Build table ──
+function buildTable(data, isPending) {
+  if (!data.length) return `<div class="empty">${isPending?'✅ No pending users':'No users found'}</div>`;
+  const RS = { admin:'color:#1849f5;background:#e8effe;border-color:#c7d4fd', doctor:'color:#7c3aed;background:#ede9fe;border-color:#c4b5fd', patient:'color:#0891b2;background:#e0f2fe;border-color:#bae6fd', pharmacist:'color:#be185d;background:#fce7f3;border-color:#fbcfe8' };
+  const SS = { pending:'color:#d97706;background:#fffbeb;border-color:#fde68a', approved:'color:#16a34a;background:#f0fdf4;border-color:#bbf7d0', rejected:'color:#e53e3e;background:#fff5f5;border-color:#fecaca', suspended:'color:#6b7280;background:#f3f4f6;border-color:#e5e7eb' };
+  return `<table><thead><tr>
+    <th>Name</th><th>Email / Patient ID</th><th>Role</th><th>Status</th><th>Phone</th><th>Created</th><th>Actions</th>
+  </tr></thead><tbody>` +
+  data.map((u,i) => `
+    <tr style="animation:fadeUp .28s ease ${i*.04}s both">
+      <td class="td-name">${esc(u.full_name)}</td>
+      <td class="td-email">${esc(u.email || u.patient_id || '—')}</td>
+      <td><span class="role-badge" style="${RS[u.role]||''}">${u.role}</span></td>
+      <td><span class="status-badge" style="${SS[u.status]||''}">${u.status}</span></td>
+      <td style="font-size:12px;color:var(--muted)">${u.phone||'—'}</td>
+      <td style="font-size:11px;color:var(--muted2)">${u.created_at?new Date(u.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—'}</td>
+      <td><div class="actions">
+        ${u.status==='pending'   ? `<button class="btn-approve" onclick="approveUser(${u.id},'${esc(u.full_name)}')">✓ Approve</button><button class="btn-reject" onclick="rejectUser(${u.id},'${esc(u.full_name)}')">✕ Reject</button>` : ''}
+        ${u.status==='approved' && u.role!=='admin' ? `<button class="btn-suspend" onclick="suspendUser(${u.id},'${esc(u.full_name)}')">⊘ Suspend</button>` : ''}
+        ${u.status==='suspended' ? `<button class="btn-approve" onclick="approveUser(${u.id},'${esc(u.full_name)}')">↺ Restore</button>` : ''}
+        ${u.role!=='admin'       ? `<button class="btn-delete"  onclick="deleteUser(${u.id},'${esc(u.full_name)}')">🗑</button>` : ''}
+      </div></td>
+    </tr>`).join('') + `</tbody></table>`;
+}
+
+// ── Create Staff (Doctor / Pharmacist) — NO PASSWORD ──
+async function createStaff(role) {
+  const name  = document.getElementById('s-name').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const phone = document.getElementById('s-phone').value.trim();
+  const msg   = document.getElementById('staffMsg');
+
+  if (!name)  { msg.style.color='var(--danger)'; msg.textContent='⚠ Full name is required'; return; }
+  if (!email) { msg.style.color='var(--danger)'; msg.textContent='⚠ Email is required'; return; }
+
+  const btn = role==='doctor' ? document.getElementById('btnDoctor') : document.getElementById('btnPharm');
+  const origText = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  msg.textContent = ''; 
+
+  try {
+    const res  = await fetch(`${API}/auth/create-staff`, {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ full_name:name, email, role, phone }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.style.color='var(--danger)'; msg.textContent='⚠ '+(data.detail||'Failed'); return; }
+    msg.style.color = 'var(--success)';
+    msg.textContent = `✓ ${role.charAt(0).toUpperCase()+role.slice(1)} "${name}" created! They can now log in via OTP.`;
+    document.getElementById('s-name').value  = '';
+    document.getElementById('s-email').value = '';
+    document.getElementById('s-phone').value = '';
+    loadStats();
+    showToast(`✅ ${role} account created for ${name}`, '#16a34a');
+  } catch { msg.style.color='var(--danger)'; msg.textContent='⚠ Server error — check terminal'; }
+  finally  { btn.disabled=false; btn.innerHTML=origText; }
+}
+
+// ── Create Patient ──
+async function createPatient() {
+  const name  = document.getElementById('p-name').value.trim();
+  const pid   = document.getElementById('p-id').value.trim().toUpperCase();
+  const phone = document.getElementById('p-phone').value.trim();
+  const msg   = document.getElementById('patientMsg');
+
+  if (!name) { msg.style.color='var(--danger)'; msg.textContent='⚠ Full name is required'; return; }
+  if (!pid)  { msg.style.color='var(--danger)'; msg.textContent='⚠ Patient ID is required'; return; }
+
+  const btn = document.getElementById('btnPatient');
+  const origText = btn.innerHTML;
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+  msg.textContent='';
+
+  try {
+    const res  = await fetch(`${API}/auth/create-patient`, {
+      method :'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ full_name:name, patient_id:pid, phone }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.style.color='var(--danger)'; msg.textContent='⚠ '+(data.detail||'Failed'); return; }
+    msg.style.color='var(--success)';
+    msg.textContent=`✓ Patient "${name}" created! ID: ${pid}`;
+    document.getElementById('p-name').value='';
+    document.getElementById('p-id').value='';
+    document.getElementById('p-phone').value='';
+    loadStats();
+    showToast(`✅ Patient ${name} — ID: ${pid}`, '#16a34a');
+  } catch { msg.style.color='var(--danger)'; msg.textContent='⚠ Server error — check terminal'; }
+  finally  { btn.disabled=false; btn.innerHTML=origText; }
+}
+
+// ── Auto-generate Patient ID ──
+async function autoGenId() {
+  try {
+    const res  = await fetch(`${API}/auth/users?role=patient`);
+    const data = await res.json();
+    document.getElementById('p-id').value = 'PAT' + String(data.length+1).padStart(3,'0');
+  } catch { document.getElementById('p-id').value = 'PAT' + Math.floor(Math.random()*900+100); }
+}
+
+// ── Actions ──
+async function approveUser(id, name) {
+  if (!confirm(`Approve "${name}"?`)) return;
+  try { await fetch(`${API}/auth/approve/${id}`,{method:'POST'}); showToast(`✅ ${name} approved`,'#16a34a'); loadPending(); loadAllUsers(); loadStats(); }
+  catch { showToast('Failed','#e53e3e'); }
+}
+async function rejectUser(id, name) {
+  const note = prompt(`Reason for rejecting "${name}":`);
+  if (note===null) return;
+  try { await fetch(`${API}/auth/reject/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rejection_note:note||'Rejected'})}); showToast(`❌ ${name} rejected`,'#e53e3e'); loadPending(); loadAllUsers(); loadStats(); }
+  catch { showToast('Failed','#e53e3e'); }
+}
+async function suspendUser(id, name) {
+  if (!confirm(`Suspend "${name}"?`)) return;
+  try { await fetch(`${API}/auth/suspend/${id}`,{method:'POST'}); showToast(`⊘ ${name} suspended`,'#d97706'); loadAllUsers(); loadStats(); }
+  catch { showToast('Failed','#e53e3e'); }
+}
+async function deleteUser(id, name) {
+  if (!confirm(`Permanently delete "${name}"?`)) return;
+  try { await fetch(`${API}/auth/users/${id}`,{method:'DELETE'}); showToast(`🗑 ${name} deleted`,'#e53e3e'); loadAllUsers(); loadStats(); }
+  catch { showToast('Failed','#e53e3e'); }
+}
+function doLogout() { localStorage.removeItem('mc_token'); localStorage.removeItem('mc_user'); window.location.href='/'; }
+
+function showToast(msg, color) {
+  const t=document.getElementById('toast');
+  t.innerHTML=`<span style="color:${color};font-size:16px">●</span><span>${msg}</span>`;
+  t.style.display='flex'; t.style.borderLeft=`4px solid ${color}`;
+  clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',3000);
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+loadStats();
+loadPending();
+</script>
+</body>
+</html>

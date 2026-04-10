@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare Hub - Book Appointment</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&family=Oxanium:wght@600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:    #0b1e3d; --navy2:   #112958; --teal:    #00b4a6; --teal2:   #00d4c4;
+            --sky:     #38bdf8; --accent:  #f59e0b; --red:     #ef4444; --green:   #22c55e;
+            --surface: #f0f4fa; --card:    #ffffff; --border:  rgba(0,180,166,0.18);
+            --text:    #0b1e3d; --muted:   #5b7099;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+        /* Topbar */
+        .topbar { background: var(--navy); padding: 0 40px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 90; border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0; }
+        .topbar-brand { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { width: 36px; height: 36px; background: var(--teal); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 16px rgba(0,180,166,0.4); flex-shrink: 0; }
+        .brand-name { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: white; letter-spacing: -0.02em; }
+        .topbar-right { display: flex; align-items: center; gap: 14px; }
+        .welcome-text { font-size: 13px; color: rgba(255,255,255,0.6); }
+        .welcome-text strong { color: white; font-weight: 600; }
+        .nav-pill { font-size: 12px; color: white; text-decoration: none; padding: 6px 12px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.3); transition: all 0.2s; font-weight: 500; background: transparent; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+        .nav-pill:hover { background: var(--teal); border-color: var(--teal); color: white; }
+
+        /* Main Layout */
+        .main-layout { display: flex; flex: 1; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 240px; background: var(--card); border-right: 1px solid rgba(0,0,0,0.06); padding: 24px 16px; overflow-y: auto; flex-shrink: 0; }
+        .sidebar-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 700; margin-bottom: 10px; padding: 0 8px; }
+        .spec-item { padding: 11px 14px; border-radius: 10px; margin-bottom: 6px; cursor: pointer; border: 1.5px solid transparent; transition: all 0.2s; font-weight: 500; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+        .spec-item:hover { background: rgba(0,180,166,0.07); border-color: rgba(0,180,166,0.2); color: var(--teal); }
+        .spec-item.active { background: rgba(0,180,166,0.1); border-color: rgba(0,180,166,0.3); color: var(--teal); font-weight: 700; }
+        .spec-item.active::before { display: none; }
+
+        /* Content */
+        .content { flex: 1; padding: 32px 40px; overflow-y: auto; }
+
+        /* Section heading */
+        .sec-head { margin-bottom: 22px; }
+        .sec-head h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+        .sec-head p  { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+        /* Doctor Grid */
+        .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin-bottom: 36px; }
+        .doc-card {
+            background: var(--card); border-radius: 16px; padding: 22px;
+            text-align: center; box-shadow: 0 2px 12px rgba(11,30,61,0.07);
+            transition: all 0.25s; border: 1.5px solid transparent; cursor: pointer;
+            position: relative; overflow: hidden; animation: fadeUp 0.5s ease both;
+        }
+        .doc-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--teal); transform: scaleX(0); transform-origin: left; transition: transform 0.3s; }
+        .doc-card:hover::before { transform: scaleX(1); }
+        .doc-card:hover { border-color: rgba(0,180,166,0.3); transform: translateY(-4px); box-shadow: 0 12px 32px rgba(11,30,61,0.12); }
+        .doc-avatar { font-size: 2.8rem; margin-bottom: 10px; }
+        .doc-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 4px; color: var(--text); }
+        .doc-sub  { color: var(--muted); font-size: 12px; }
+        .date-section { margin-top: 16px; border-top: 1px solid rgba(0,0,0,0.06); padding-top: 14px; text-align: left; }
+        .date-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 6px; }
+        .date-input {
+            width: 100%; padding: 9px 12px; border: 1.5px solid rgba(0,0,0,0.1); border-radius: 8px;
+            font-size: 13px; font-family: 'DM Sans', sans-serif; transition: border-color 0.2s, box-shadow 0.2s;
+            background: white; color: var(--text);
+        }
+        .date-input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0,180,166,0.1); }
+
+        /* Appointments Panel */
+        .appts-panel { background: var(--card); border-radius: 16px; padding: 24px 26px; box-shadow: 0 2px 12px rgba(11,30,61,0.07); border: 1px solid rgba(0,0,0,0.05); }
+        .appts-hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .appts-hdr-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); }
+        .pdot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border-bottom: 1.5px solid rgba(0,0,0,0.07); }
+        td { padding: 13px 14px; border-bottom: 1px solid rgba(0,0,0,0.04); font-size: 13px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(0,180,166,0.025); }
+
+        .bid { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--teal); font-weight: 600; }
+        .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-Pending            { background: rgba(245,158,11,0.1); color: var(--accent); }
+        .badge-Approved           { background: rgba(34,197,94,0.1);  color: var(--green); }
+        .badge-Rejected           { background: rgba(91,112,153,0.1); color: var(--muted); }
+        .badge-Emergency_Override { background: rgba(239,68,68,0.1);  color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+
+        .override-notice {
+            background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.15);
+            border-left: 3px solid var(--red); border-radius: 7px;
+            padding: 8px 12px; font-size: 12px; color: var(--red); line-height: 1.5;
+        }
+
+        .empty-msg { text-align: center; color: var(--muted); padding: 28px; font-size: 13px; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,180,166,0.3); border-radius: 10px; }
+
+        /*  Responsive  */
+        @media (max-width: 900px) {
+            .topbar { padding: 0 20px; }
+            .content { padding: 20px; }
+            .sidebar { width: 200px; }
+        }
+
+        @media (max-width: 768px) {
+            /* Topbar */
+            .topbar { padding: 0 16px; height: 56px; }
+            .brand-name { font-size: 15px; }
+            .brand-logo { width: 30px; height: 30px; font-size: 0.9rem; }
+            .welcome-text { font-size: 12px; }
+            .nav-pill { font-size: 11px; padding: 5px 10px; }
+
+            /* Layout: stack sidebar above content on mobile */
+            .main-layout { flex-direction: column; }
+
+            /* Sidebar becomes horizontal scroll strip */
+            .sidebar {
+                width: 100%; border-right: none;
+                border-bottom: 1px solid rgba(0,0,0,0.07);
+                padding: 12px 16px; display: flex; flex-direction: row;
+                overflow-x: auto; gap: 8px; flex-wrap: nowrap;
+                align-items: center;
+            }
+            .sidebar-label { display: none; }
+            .spec-item {
+                padding: 8px 14px; white-space: nowrap; flex-shrink: 0;
+                margin-bottom: 0; font-size: 12px;
+            }
+
+            /* Content */
+            .content { padding: 16px; }
+            .sec-head { margin-bottom: 16px; }
+            .sec-head h2 { font-size: 17px; }
+
+            /* Doctor grid: 2 columns on tablet, 1 on phone */
+            .doc-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+            /* Appointments table — horizontal scroll */
+            .appts-panel { padding: 16px; overflow-x: auto; }
+            .appts-panel table { min-width: 600px; }
+
+            /* Override notice — smaller */
+            .override-notice { font-size: 11px; }
+        }
+
+        @media (max-width: 480px) {
+            .topbar-right { gap: 8px; }
+            .welcome-text { display: none; }
+            .doc-grid { grid-template-columns: 1fr; }
+            .doc-card { padding: 16px; }
+            .date-section { padding-top: 10px; margin-top: 10px; }
+            td, th { padding: 10px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <div class="brand-logo"></div>
+            <div class="brand-name">MediCare Hub</div>
+        </div>
+        <div class="topbar-right">
+            <span class="welcome-text">Welcome, <strong id="patient-name-display">Harish</strong></span>
+            <button class="nav-pill" onclick="logout()">Sign Out</button>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <aside class="sidebar">
+            <div class="sidebar-label">Specializations</div>
+            <div id="spec-sidebar">
+                <!-- Populated from /api/doctors (MySQL doctors table) -->
+                <div class="spec-item" style="color:var(--muted);font-size:12px;pointer-events:none;">Loading…</div>
+            </div>
+        </aside>
+
+        <main class="content">
+            <div class="sec-head">
+                <h2 id="cat-title">Specialists in Cardiology</h2>
+                <p>Select a doctor and choose your preferred date to book an appointment</p>
+            </div>
+            <div class="doc-grid" id="doc-container"></div>
+
+            <div class="appts-panel">
+                <div class="appts-hdr">
+                    <div class="pdot"></div>
+                    <div class="appts-hdr-title"> My Appointments</div>
+                </div>
+                <table>
+                    <thead>
+                        <tr><th>Booking ID</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th><th>Notice</th></tr>
+                    </thead>
+                    <tbody id="my-appts-body">
+                        <tr><td colspan="6" class="empty-msg">Loading...</td></tr>
+                    </tbody>
+                </table>
+                <div id="appt-pagination" style="display:flex;align-items:center;justify-content:space-between;padding:14px 4px 2px;flex-wrap:wrap;gap:8px;"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const PATIENT_NAME  = '{{ patient_name }}';
+        const PATIENT_EMAIL = '{{ patient_email }}';
+        document.getElementById('patient-name-display').innerText = PATIENT_NAME;
+
+        // Doctors are fetched from the MySQL database via /api/doctors
+        let allDoctors = [];
+
+        const SPEC_ICONS = {
+            'Cardiology':    '',
+            'Neurology':     '',
+            'Orthopedics':   '',
+            'Pediatrics':    '',
+            'Ophthalmology': ''
+        };
+
+        async function loadDoctors() {
+            const resp = await fetch('/api/doctors');
+            allDoctors = await resp.json();
+
+            // Build sidebar from distinct specializations in the DB
+            const sidebar = document.getElementById('spec-sidebar');
+            const specs = [...new Set(allDoctors.map(d => d.specialization))];
+            sidebar.innerHTML = '';
+            specs.forEach((spec, i) => {
+                const icon = SPEC_ICONS[spec] || '';
+                const el = document.createElement('div');
+                el.className = 'spec-item' + (i === 0 ? ' active' : '');
+                el.textContent = `${icon} ${spec}`;
+                el.onclick = function() { filterDocs(spec, el); };
+                sidebar.appendChild(el);
+            });
+
+            // Load first specialization
+            if (specs.length) filterDocs(specs[0], sidebar.querySelector('.spec-item.active'));
+        }
+
+        function filterDocs(spec, el) {
+            document.querySelectorAll('.spec-item').forEach(i => i.classList.remove('active'));
+            if (el) el.classList.add('active');
+            document.getElementById('cat-title').innerText = 'Specialists in ' + spec;
+            const container = document.getElementById('doc-container');
+            container.innerHTML = '';
+            allDoctors.filter(d => d.specialization === spec).forEach((d, idx) => {
+                container.innerHTML += `
+                    <div class="doc-card" style="animation-delay:${idx*0.07}s">
+                        <div class="doc-avatar">${d.avatar || ''}</div>
+                        <div class="doc-name">${d.name}</div>
+                        <div class="doc-sub">${d.sub_title || ''}</div>
+                        <div class="date-section">
+                            <span class="date-label" style="display:block;">Select Date</span>
+                            <input type="date" class="date-input"
+                                   min="${new Date().toISOString().split('T')[0]}"
+                                   onchange="proceed('${d.name}', this.value)">
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function proceed(name, date) {
+            if (!date) return;
+            const emailParam = PATIENT_EMAIL ? `&email=${encodeURIComponent(PATIENT_EMAIL)}` : '';
+            window.location.href = `/doctor?name=${encodeURIComponent(name)}&date=${date}&patient=${encodeURIComponent(PATIENT_NAME)}${emailParam}`;
+        }
+
+        let _apptData = [];
+        let _apptPage = 1;
+        const APPT_PAGE_SIZE = 5;
+
+        async function loadMyAppointments() {
+            const resp = await fetch(`/api/my_appointments?patient=${encodeURIComponent(PATIENT_NAME)}`);
+            _apptData = await resp.json();
+            _apptPage = 1;
+            renderApptPage();
+        }
+
+        function renderApptPage() {
+            const data = _apptData;
+            const tbody = document.getElementById('my-appts-body');
+            const pg = document.getElementById('appt-pagination');
+            if (!data.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">No appointments booked yet.</td></tr>';
+                pg.innerHTML = '';
+                return;
+            }
+            const totalPages = Math.ceil(data.length / APPT_PAGE_SIZE);
+            if (_apptPage > totalPages) _apptPage = totalPages;
+            const start = (_apptPage - 1) * APPT_PAGE_SIZE;
+            const pageData = data.slice(start, start + APPT_PAGE_SIZE);
+            tbody.innerHTML = '';
+            pageData.forEach(a => {
+                const isOverridden = a.status === 'Emergency_Override';
+                let notice = '—';
+                if (isOverridden && a.override_message) {
+                    const rescheduled = a.rescheduled_time
+                        ? `<br><strong>Auto-rescheduled to: ${a.rescheduled_time}</strong> (same date)`
+                        : '<br><em>No slots available — please rebook.</em>';
+                    notice = `<div class="override-notice"> ${a.override_message}${rescheduled}</div>`;
+                }
+                tbody.innerHTML += `
+                    <tr>
+                        <td><span class="bid">${a.id}</span></td>
+                        <td>${a.doctor_name}</td>
+                        <td>${a.appointment_date}</td>
+                        <td>${a.appointment_time}</td>
+                        <td><span class="badge badge-${a.status}">${a.status.replace('_',' ')}</span></td>
+                        <td>${notice}</td>
+                    </tr>`;
+            });
+            // Pagination controls
+            if (totalPages <= 1) { pg.innerHTML = ''; return; }
+            const end = Math.min(_apptPage * APPT_PAGE_SIZE, data.length);
+            const pgStyle = (active, disabled) =>
+                `style="min-width:32px;height:32px;padding:0 10px;border:1.5px solid ${active ? 'var(--teal)' : 'rgba(0,0,0,0.1)'};border-radius:7px;background:${active ? 'var(--teal)' : 'white'};color:${active ? 'white' : 'var(--muted)'};font-size:12px;font-weight:700;cursor:${disabled ? 'not-allowed' : 'pointer'};opacity:${disabled ? '0.35' : '1'};font-family:'DM Sans',sans-serif;"`;
+            let btns = `<button ${pgStyle(false, _apptPage===1)} onclick="apptGoPage(${_apptPage-1})" ${_apptPage===1?'disabled':''}>‹</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+                btns += `<button ${pgStyle(i===_apptPage, false)} onclick="apptGoPage(${i})">${i}</button>`;
+            }
+            btns += `<button ${pgStyle(false, _apptPage===totalPages)} onclick="apptGoPage(${_apptPage+1})" ${_apptPage===totalPages?'disabled':''}>›</button>`;
+            pg.innerHTML = `
+                <span style="font-size:12px;color:var(--muted);font-weight:500;">Showing <strong style="color:var(--text)">${start+1}–${end}</strong> of <strong style="color:var(--text)">${data.length}</strong></span>
+                <div style="display:flex;gap:4px;">${btns}</div>`;
+        }
+
+        function apptGoPage(p) {
+            _apptPage = p;
+            renderApptPage();
+        }
+
+        loadDoctors();
+        loadMyAppointments();
+
+        async function logout() {
+            await fetch("/logout", { method: "POST" });
+            window.location.href = "/login";
+        }
+    </script>
+</body>
+</html>

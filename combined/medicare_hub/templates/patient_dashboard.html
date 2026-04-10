@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Patient Dashboard — MediCare Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&family=Oxanium:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#0b1e3d;--navy2:#112958;--teal:#00b4a6;--teal2:#00d4c4;
+  --accent:#f59e0b;--red:#ef4444;--green:#22c55e;--purple:#8b5cf6;
+  --surface:#f0f4fa;--card:#ffffff;--text:#0b1e3d;--muted:#5b7099;
+  --border:rgba(0,0,0,0.07);--shadow:rgba(11,30,61,0.07);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--surface);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+
+/* ── Topbar ── */
+.topbar{background:var(--navy);height:60px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(255,255,255,0.06);}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.brand-logo{width:34px;height:34px;background:var(--teal);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:0 0 14px rgba(0,180,166,0.4);}
+.brand-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:white;letter-spacing:-0.02em;}
+.topbar-sep{width:1px;height:18px;background:rgba(255,255,255,0.1);margin:0 4px;}
+.page-label{font-size:12px;color:rgba(255,255,255,0.4);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.notif-btn{position:relative;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:9px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:rgba(255,255,255,0.6);transition:.2s;}
+.notif-btn:hover{background:rgba(255,255,255,0.12);}
+.notif-dot{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--red);border:2px solid var(--navy);}
+.patient-chip{display:flex;align-items:center;gap:8px;background:rgba(0,180,166,0.12);border:1px solid rgba(0,180,166,0.2);border-radius:20px;padding:4px 13px 4px 7px;}
+.patient-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal2));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;}
+.patient-chip-name{font-size:13px;font-weight:600;color:var(--teal2);}
+.btn-logout{font-size:11px;color:rgba(255,255,255,0.4);padding:5px 10px;border-radius:7px;border:1px solid rgba(255,255,255,0.1);cursor:pointer;background:none;font-family:'DM Sans',sans-serif;transition:.2s;}
+.btn-logout:hover{background:rgba(255,255,255,0.08);color:white;}
+
+/* ── Layout ── */
+.layout{display:flex;flex:1;}
+
+/* ── Left Nav Sidebar ── */
+.main-sidebar{width:210px;background:var(--navy2);padding:20px 0;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,0.04);position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;}
+.sidebar-section{margin-bottom:6px;}
+.sidebar-section-label{font-size:9.5px;font-weight:700;color:rgba(255,255,255,0.25);letter-spacing:.12em;text-transform:uppercase;padding:0 18px;margin-bottom:4px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;transition:.2s;color:rgba(255,255,255,0.5);font-size:13px;border-left:2.5px solid transparent;user-select:none;}
+.nav-item:hover{background:rgba(255,255,255,0.04);color:rgba(255,255,255,0.8);}
+.nav-item.active{background:rgba(0,180,166,0.1);color:var(--teal2);border-left-color:var(--teal);}
+.nav-icon{font-size:15px;width:18px;text-align:center;flex-shrink:0;}
+.nav-badge{margin-left:auto;background:var(--red);color:white;font-size:9px;font-weight:700;border-radius:10px;padding:1px 6px;}
+.sidebar-footer{margin-top:auto;padding:16px 18px;border-top:1px solid rgba(255,255,255,0.06);}
+.sidebar-pid{font-size:10px;color:rgba(255,255,255,0.25);}
+.sidebar-pid span{font-family:'DM Mono',monospace;color:rgba(0,180,166,0.6);}
+
+/* ── Main content area ── */
+.main{flex:1;padding:28px 32px;overflow-x:hidden;}
+
+/* ── Section visibility ── */
+.section{display:none;animation:fadeUp .4s ease both;}
+.section.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── Page header ── */
+.page-hdr{margin-bottom:24px;}
+.page-hdr-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.page-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);}
+.page-title span{color:var(--teal);}
+.page-sub{font-size:13px;color:var(--muted);margin-top:4px;}
+.btn-primary{padding:8px 18px;border-radius:10px;border:none;background:var(--teal);color:white;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:6px;}
+.btn-primary:hover{background:var(--teal2);transform:translateY(-1px);}
+.btn-ghost{padding:8px 16px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);color:var(--muted);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-ghost:hover{border-color:var(--teal);color:var(--teal);}
+
+/* ── KPI strip ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:24px;}
+.kpi-card{background:var(--card);border-radius:14px;padding:16px 18px;border:1px solid var(--border);box-shadow:0 2px 10px var(--shadow);display:flex;align-items:center;gap:12px;animation:fadeUp .5s ease both;}
+.kpi-icon{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.kpi-icon.teal{background:rgba(0,180,166,0.1);}
+.kpi-icon.amber{background:rgba(245,158,11,0.1);}
+.kpi-icon.green{background:rgba(34,197,94,0.1);}
+.kpi-icon.red{background:rgba(239,68,68,0.1);}
+.kpi-icon.purple{background:rgba(139,92,246,0.1);}
+.kpi-val{font-family:'Oxanium',sans-serif;font-size:24px;font-weight:800;color:var(--text);line-height:1;}
+.kpi-label{font-size:11px;color:var(--muted);margin-top:3px;font-weight:500;}
+
+/* ── Generic card ── */
+.card{background:var(--card);border-radius:16px;padding:22px 24px;border:1px solid var(--border);box-shadow:0 2px 14px var(--shadow);animation:fadeUp .5s ease both;}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.card-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex-shrink:0;}
+.dot.amber{background:var(--accent);}
+.dot.red{background:var(--red);}
+.dot.green{background:var(--green);}
+.card-link{font-size:11px;color:var(--teal);font-weight:600;cursor:pointer;}
+.card-link:hover{text-decoration:underline;}
+
+/* ── Grids ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.grid-main{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start;}
+
+/* ── Overview hero ── */
+.overview-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#1a3a6e 100%);border-radius:18px;padding:28px 30px;margin-bottom:22px;display:flex;align-items:center;gap:24px;position:relative;overflow:hidden;animation:fadeUp .5s ease both;}
+.overview-hero::before{content:'';position:absolute;top:-60px;right:-40px;width:220px;height:220px;border-radius:50%;background:rgba(0,180,166,0.07);pointer-events:none;}
+.overview-hero::after{content:'';position:absolute;bottom:-80px;right:60px;width:160px;height:160px;border-radius:50%;background:rgba(0,180,166,0.04);pointer-events:none;}
+.hero-avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal2));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:white;flex-shrink:0;border:2px solid rgba(255,255,255,0.15);box-shadow:0 0 20px rgba(0,180,166,0.3);}
+.hero-text h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:white;margin-bottom:4px;}
+.hero-text p{font-size:13px;color:rgba(255,255,255,0.55);}
+.hero-text .pid{font-family:'DM Mono',monospace;font-size:11px;color:rgba(0,180,166,0.7);margin-top:6px;}
+.hero-stats{margin-left:auto;display:flex;gap:10px;flex-shrink:0;}
+.hero-stat{text-align:center;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 16px;}
+.hero-stat-val{font-family:'Oxanium',sans-serif;font-size:18px;font-weight:800;color:white;}
+.hero-stat-label{font-size:10px;color:rgba(255,255,255,0.45);margin-top:2px;}
+
+/* ── Alert banner ── */
+.alert-strip{background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:12px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;gap:10px;font-size:13px;animation:fadeUp .5s ease both;}
+.alert-strip .alert-close{margin-left:auto;cursor:pointer;color:var(--muted);font-size:15px;}
+
+/* ── Module summary cards (overview) ── */
+.module-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.module-card{background:var(--card);border-radius:16px;padding:20px;border:1px solid var(--border);box-shadow:0 2px 10px var(--shadow);cursor:pointer;transition:.25s;animation:fadeUp .5s ease both;display:flex;flex-direction:column;gap:10px;}
+.module-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(11,30,61,0.1);border-color:rgba(0,180,166,0.2);}
+.mc-icon{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.mc-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);}
+.mc-desc{font-size:12px;color:var(--muted);line-height:1.5;}
+.mc-stat{font-family:'Oxanium',sans-serif;font-size:20px;font-weight:800;}
+.mc-stat-label{font-size:10px;color:var(--muted);}
+.mc-arrow{margin-top:auto;font-size:11px;color:var(--teal);font-weight:700;}
+
+/* ── Profile ── */
+.profile-banner{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#1a3a6e 100%);border-radius:16px;padding:26px 28px;margin-bottom:18px;display:flex;align-items:center;gap:22px;position:relative;overflow:hidden;animation:fadeUp .5s ease both;}
+.profile-banner::before{content:'';position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(0,180,166,0.08);pointer-events:none;}
+.profile-avatar-lg{width:68px;height:68px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--teal2));display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:white;flex-shrink:0;border:3px solid rgba(255,255,255,0.15);box-shadow:0 0 22px rgba(0,180,166,0.3);}
+.profile-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:white;margin-bottom:4px;}
+.profile-role-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(0,180,166,0.18);border:1px solid rgba(0,180,166,0.3);border-radius:20px;padding:3px 11px;font-size:11px;font-weight:700;color:var(--teal2);margin-bottom:6px;}
+.profile-meta{display:flex;gap:16px;flex-wrap:wrap;}
+.profile-meta-item{font-size:12px;color:rgba(255,255,255,0.5);display:flex;align-items:center;gap:5px;}
+.profile-meta-item strong{color:rgba(255,255,255,0.85);}
+.verified-badge{margin-left:auto;text-align:center;}
+.verified-circle{width:50px;height:50px;border-radius:50%;background:rgba(34,197,94,0.15);border:2px solid rgba(34,197,94,0.3);display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 4px;}
+.verified-text{font-size:10px;color:var(--green);font-weight:700;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.detail-field{padding:12px 14px;border-radius:11px;background:var(--surface);border:1px solid var(--border);}
+.detail-label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;}
+.detail-val{font-size:13px;font-weight:600;color:var(--text);}
+.detail-val.mono{font-family:'DM Mono',monospace;font-size:12px;color:var(--teal);}
+
+/* ── Badges ── */
+.badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap;}
+.badge-Pending{background:rgba(245,158,11,0.1);color:var(--accent);}
+.badge-Approved{background:rgba(34,197,94,0.1);color:var(--green);}
+.badge-Rejected{background:rgba(91,112,153,0.1);color:var(--muted);}
+.badge-Emergency_Override{background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.2);}
+.badge-Cancelled{background:rgba(91,112,153,0.1);color:var(--muted);}
+
+/* ── Status pills ── */
+.status-pill{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.status-active{background:rgba(34,197,94,0.1);color:var(--green);}
+.status-scheduled{background:rgba(245,158,11,0.1);color:var(--accent);}
+.status-done{background:rgba(91,112,153,0.1);color:var(--muted);}
+
+/* ══════════════════════════════════════════════
+   APPOINTMENTS PAGE  (modelled on patient.html)
+══════════════════════════════════════════════ */
+.appts-outer{display:flex;gap:20px;align-items:flex-start;}
+
+/* Specialization sidebar */
+.spec-sidebar{width:220px;flex-shrink:0;background:var(--card);border-radius:16px;padding:18px 12px;border:1px solid var(--border);box-shadow:0 2px 14px var(--shadow);}
+.spec-sidebar-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin-bottom:10px;padding:0 6px;}
+.spec-item{padding:10px 12px;border-radius:10px;margin-bottom:5px;cursor:pointer;border:1.5px solid transparent;transition:.2s;font-weight:500;font-size:13px;color:var(--text);display:flex;align-items:center;gap:8px;}
+.spec-item:hover{background:rgba(0,180,166,0.07);border-color:rgba(0,180,166,0.2);color:var(--teal);}
+.spec-item.active{background:rgba(0,180,166,0.1);border-color:rgba(0,180,166,0.3);color:var(--teal);font-weight:700;}
+.spec-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+
+/* Right content */
+.appts-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px;}
+
+/* Section heading */
+.sec-head{margin-bottom:18px;}
+.sec-head h2{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);letter-spacing:-.02em;}
+.sec-head p{font-size:13px;color:var(--muted);margin-top:3px;}
+
+/* Doctor grid */
+.doc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:8px;}
+.doc-card{background:var(--card);border-radius:16px;padding:22px;text-align:center;box-shadow:0 2px 12px rgba(11,30,61,0.07);transition:all .25s;border:1.5px solid transparent;cursor:pointer;position:relative;overflow:hidden;animation:fadeUp .5s ease both;}
+.doc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--teal);transform:scaleX(0);transform-origin:left;transition:transform .3s;}
+.doc-card:hover::before{transform:scaleX(1);}
+.doc-card:hover{border-color:rgba(0,180,166,0.3);transform:translateY(-4px);box-shadow:0 12px 32px rgba(11,30,61,0.12);}
+.doc-avatar{font-size:2.8rem;margin-bottom:10px;}
+.doc-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px;margin-bottom:4px;color:var(--text);}
+.doc-sub{color:var(--muted);font-size:12px;}
+.date-section{margin-top:14px;border-top:1px solid rgba(0,0,0,0.06);padding-top:12px;text-align:left;}
+.date-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:5px;}
+.date-input,.email-input{width:100%;padding:9px 12px;border:1.5px solid rgba(0,0,0,0.1);border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;transition:border-color .2s,box-shadow .2s;background:white;color:var(--text);outline:none;}
+.date-input:focus,.email-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,180,166,0.1);}
+
+/* My Appointments table panel */
+.appts-panel{background:var(--card);border-radius:16px;padding:22px 24px;box-shadow:0 2px 12px rgba(11,30,61,0.07);border:1px solid var(--border);}
+.appts-panel-hdr{display:flex;align-items:center;gap:8px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.appts-panel-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--text);}
+.pdot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0;}
+
+/* Table */
+table{width:100%;border-collapse:collapse;}
+th{background:#f8fafc;padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1.5px solid rgba(0,0,0,0.07);}
+td{padding:13px 14px;border-bottom:1px solid rgba(0,0,0,0.04);font-size:13px;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(0,180,166,0.025);}
+.bid{font-family:'DM Mono',monospace;font-size:12px;color:var(--teal);font-weight:600;}
+.override-notice{background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.15);border-left:3px solid var(--red);border-radius:7px;padding:8px 12px;font-size:12px;color:var(--red);line-height:1.5;}
+.empty-msg{text-align:center;color:var(--muted);padding:28px;font-size:13px;}
+
+/* ── Prescriptions ── */
+.rx-row{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:12px;border:1.5px solid var(--border);background:#fafcff;margin-bottom:10px;transition:.2s;}
+.rx-row:hover{border-color:rgba(0,180,166,0.2);}
+.rx-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.rx-info{flex:1;}
+.rx-name{font-size:13px;font-weight:600;color:var(--text);}
+.rx-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.rx-dosage{font-family:'DM Mono',monospace;font-size:11px;color:var(--teal);}
+.progress-bar{height:5px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:5px;}
+.progress-fill{height:100%;border-radius:3px;}
+
+/* ── Toast ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:white;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:500;transform:translateY(20px);opacity:0;transition:.3s;pointer-events:none;z-index:999;border-left:3px solid var(--teal);}
+#toast.show{opacity:1;transform:translateY(0);}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(0,180,166,0.3);border-radius:10px;}
+
+/* ── Responsive ── */
+@media(max-width:960px){
+  .main-sidebar{display:none;}
+  .appts-outer{flex-direction:column;}
+  .spec-sidebar{width:100%;}
+  .grid-2,.detail-grid,.module-grid,.grid-main{grid-template-columns:1fr;}
+  .main{padding:18px 16px;}
+  .hero-stats{display:none;}
+}
+@media(max-width:600px){
+  .doc-grid{grid-template-columns:1fr;}
+  table{display:block;overflow-x:auto;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Topbar ── -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="brand-logo">🏥</div>
+    <span class="brand-name">MediCare Hub</span>
+    <div class="topbar-sep"></div>
+    <span class="page-label">Patient Portal</span>
+  </div>
+  <div class="topbar-right">
+    <div class="notif-btn" title="Notifications">🔔<div class="notif-dot"></div></div>
+    <div class="patient-chip">
+      <div class="patient-avatar">RK</div>
+      <span class="patient-chip-name">Rahul Kumar</span>
+    </div>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── Left navigation ── -->
+  <nav class="main-sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Main</div>
+      <div class="nav-item active" onclick="showSection('overview',this)">
+        <span class="nav-icon">🏠</span> Overview
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">My Health</div>
+      <div class="nav-item" onclick="showSection('profile',this)">
+        <span class="nav-icon">👤</span> My Profile
+      </div>
+      <div class="nav-item" onclick="showSection('appointments',this)">
+        <span class="nav-icon">📅</span> Appointments
+        <span class="nav-badge" id="pending-badge">2</span>
+      </div>
+      <div class="nav-item" onclick="showSection('pharmacy',this)">
+        <span class="nav-icon">💊</span> Prescriptions
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-pid">Patient ID: <span>MH-PAT-00847</span></div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ══════════════ OVERVIEW ══════════════ -->
+    <div id="section-overview" class="section active">
+
+      <div class="overview-hero">
+        <div class="hero-avatar">RK</div>
+        <div class="hero-text">
+          <h2>Good morning, Rahul 👋</h2>
+          <p>Here's your health summary — everything at a glance.</p>
+          <div class="pid">Patient ID: MH-PAT-00847 &nbsp;·&nbsp; DOB: 15 Mar 1997 &nbsp;·&nbsp; B+</div>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="hero-stat-val">4</div><div class="hero-stat-label">Active Rx</div></div>
+          <div class="hero-stat"><div class="hero-stat-val">2</div><div class="hero-stat-label">Appts</div></div>
+          <div class="hero-stat"><div class="hero-stat-val">✅</div><div class="hero-stat-label">Verified</div></div>
+        </div>
+      </div>
+
+      <div class="alert-strip" id="alert-banner">
+        <span>⚠️</span>
+        <span><strong style="color:var(--accent);">Reminder:</strong> Your appointment with <strong>Dr. Priya Sharma</strong> is tomorrow at <strong>10:30 AM</strong>.</span>
+        <span class="alert-close" onclick="document.getElementById('alert-banner').style.display='none'">✕</span>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card" style="animation-delay:.04s"><div class="kpi-icon amber">📅</div><div><div class="kpi-val">2</div><div class="kpi-label">Appointments</div></div></div>
+        <div class="kpi-card" style="animation-delay:.08s"><div class="kpi-icon purple">💊</div><div><div class="kpi-val">4</div><div class="kpi-label">Active Rx</div></div></div>
+        <div class="kpi-card" style="animation-delay:.12s"><div class="kpi-icon green">✅</div><div><div class="kpi-val">Verified</div><div class="kpi-label">Account Status</div></div></div>
+      </div>
+
+      <div class="module-grid">
+        <div class="module-card" onclick="showSection('profile',navOf('profile'))" style="animation-delay:.10s">
+          <div class="mc-icon" style="background:rgba(0,180,166,0.1)">👤</div>
+          <div class="mc-title">My Profile</div>
+          <div class="mc-desc">View and manage your personal details, medical information, and account settings.</div>
+          <div><span class="mc-stat" style="color:var(--teal)">Active</span> <span class="mc-stat-label">account</span></div>
+          <div class="mc-arrow">View Profile →</div>
+        </div>
+        <div class="module-card" onclick="showSection('appointments',navOf('appointments'))" style="animation-delay:.16s">
+          <div class="mc-icon" style="background:rgba(34,197,94,0.1)">📅</div>
+          <div class="mc-title">Appointments</div>
+          <div class="mc-desc">Browse doctors by specialization and book your preferred consultation slot.</div>
+          <div><span class="mc-stat" style="color:var(--green)">2</span> <span class="mc-stat-label">upcoming</span></div>
+          <div class="mc-arrow">Book / View →</div>
+        </div>
+        <div class="module-card" onclick="showSection('pharmacy',navOf('pharmacy'))" style="animation-delay:.22s">
+          <div class="mc-icon" style="background:rgba(139,92,246,0.1)">💊</div>
+          <div class="mc-title">Prescriptions</div>
+          <div class="mc-desc">Track your active medications, dosage schedules, and dispensing status.</div>
+          <div><span class="mc-stat" style="color:var(--purple)">4</span> <span class="mc-stat-label">active medicines</span></div>
+          <div class="mc-arrow">View Rx →</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ PROFILE ══════════════ -->
+    <div id="section-profile" class="section">
+      <div class="page-hdr">
+        <div class="page-hdr-row">
+          <div>
+            <div class="page-title">My <span>Profile</span></div>
+            <div class="page-sub">User & Role Management — Personal and medical information</div>
+          </div>
+          <button class="btn-primary">✏️ Edit Profile</button>
+        </div>
+      </div>
+
+      <div class="profile-banner">
+        <div class="profile-avatar-lg">RK</div>
+        <div>
+          <div class="profile-role-badge">🏥 Patient</div>
+          <div class="profile-name">Rahul Kumar</div>
+          <div class="profile-meta">
+            <div class="profile-meta-item">📧 <strong>rahul.kumar@email.com</strong></div>
+            <div class="profile-meta-item">📱 <strong>+91 98765 43210</strong></div>
+            <div class="profile-meta-item">🎂 <strong>28 yrs · Male</strong></div>
+          </div>
+        </div>
+        <div class="verified-badge" style="margin-left:auto;">
+          <div class="verified-circle">✅</div>
+          <div class="verified-text">VERIFIED</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title"><div class="dot"></div>Personal Details</div>
+            <span class="card-link">Edit</span>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-field"><div class="detail-label">Patient ID</div><div class="detail-val mono">MH-PAT-00847</div></div>
+            <div class="detail-field"><div class="detail-label">Blood Group</div><div class="detail-val" style="color:var(--red)">🩸 B+</div></div>
+            <div class="detail-field"><div class="detail-label">Date of Birth</div><div class="detail-val">15 Mar 1997</div></div>
+            <div class="detail-field"><div class="detail-label">Gender</div><div class="detail-val">Male</div></div>
+            <div class="detail-field"><div class="detail-label">Address</div><div class="detail-val">42, MG Road, Chennai</div></div>
+            <div class="detail-field"><div class="detail-label">Aadhar No.</div><div class="detail-val mono">XXXX-XXXX-7834</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title"><div class="dot amber"></div>Medical Information</div>
+            <span class="card-link">Update</span>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-field"><div class="detail-label">Height</div><div class="detail-val">172 cm</div></div>
+            <div class="detail-field"><div class="detail-label">Weight</div><div class="detail-val">68 kg</div></div>
+            <div class="detail-field"><div class="detail-label">Allergies</div><div class="detail-val" style="color:var(--accent)">Penicillin</div></div>
+            <div class="detail-field"><div class="detail-label">Chronic Conditions</div><div class="detail-val">Hypertension</div></div>
+            <div class="detail-field"><div class="detail-label">Emergency Contact</div><div class="detail-val">+91 91234 56789</div></div>
+            <div class="detail-field"><div class="detail-label">Insurance ID</div><div class="detail-val mono">NHIS-MH-7721</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ APPOINTMENTS ══════════════ -->
+    <div id="section-appointments" class="section">
+      <div class="page-hdr">
+        <div class="page-hdr-row">
+          <div>
+            <div class="page-title">Book an <span>Appointment</span></div>
+            <div class="page-sub">Appointment Scheduling — Browse specialists and choose your preferred date</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="appts-outer">
+
+        <!-- Specialization sidebar (from patient.html) -->
+        <aside class="spec-sidebar">
+          <div class="spec-sidebar-label">Specializations</div>
+          <div id="spec-list">
+            <div class="spec-item active" onclick="filterDocs('Cardiology',this)">
+              <span class="spec-icon">❤️</span>Cardiology
+            </div>
+            <div class="spec-item" onclick="filterDocs('Neurology',this)">
+              <span class="spec-icon">🧠</span>Neurology
+            </div>
+            <div class="spec-item" onclick="filterDocs('Orthopedics',this)">
+              <span class="spec-icon">🦴</span>Orthopedics
+            </div>
+            <div class="spec-item" onclick="filterDocs('Pediatrics',this)">
+              <span class="spec-icon">👶</span>Pediatrics
+            </div>
+            <div class="spec-item" onclick="filterDocs('Ophthalmology',this)">
+              <span class="spec-icon">👁️</span>Ophthalmology
+            </div>
+            <div class="spec-item" onclick="filterDocs('Dermatology',this)">
+              <span class="spec-icon">🩺</span>Dermatology
+            </div>
+            <div class="spec-item" onclick="filterDocs('General Medicine',this)">
+              <span class="spec-icon">🏥</span>General Medicine
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right column: doctor grid + my appointments table -->
+        <div class="appts-content">
+
+          <div>
+            <div class="sec-head">
+              <h2 id="cat-title">Specialists in Cardiology</h2>
+              <p>Select a doctor and choose your preferred date to book an appointment</p>
+            </div>
+            <div class="doc-grid" id="doc-container"></div>
+          </div>
+
+          <!-- My Appointments table (exact structure from patient.html) -->
+          <div class="appts-panel">
+            <div class="appts-panel-hdr">
+              <div class="pdot"></div>
+              <div class="appts-panel-title">My Appointments</div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Doctor</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Status</th>
+                  <th>Notice</th>
+                </tr>
+              </thead>
+              <tbody id="my-appts-body">
+                <tr><td colspan="6" class="empty-msg">Loading your appointments…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ PRESCRIPTIONS ══════════════ -->
+    <div id="section-pharmacy" class="section">
+      <div class="page-hdr">
+        <div class="page-hdr-row">
+          <div>
+            <div class="page-title">My <span>Prescriptions</span></div>
+            <div class="page-sub">Pharmacy & Medicine Inventory — Active medications and dispensing status</div>
+          </div>
+          <button class="btn-ghost">🖨️ Print Rx</button>
+        </div>
+      </div>
+
+      <div class="kpi-strip" style="grid-template-columns:repeat(3,1fr)">
+        <div class="kpi-card" style="animation-delay:.04s"><div class="kpi-icon purple">💊</div><div><div class="kpi-val">4</div><div class="kpi-label">Active Medications</div></div></div>
+        <div class="kpi-card" style="animation-delay:.08s"><div class="kpi-icon amber">⏰</div><div><div class="kpi-val">3</div><div class="kpi-label">Due Today</div></div></div>
+        <div class="kpi-card" style="animation-delay:.12s"><div class="kpi-icon green">✅</div><div><div class="kpi-val">2</div><div class="kpi-label">Dispensed Today</div></div></div>
+      </div>
+
+      <div class="grid-main">
+
+        <!-- Active prescription list -->
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title"><div class="dot"></div>Active Prescriptions</div>
+            <span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);">Rx#0847-03</span>
+          </div>
+
+          <div class="rx-row">
+            <div class="rx-icon" style="background:rgba(239,68,68,0.08)">💊</div>
+            <div class="rx-info">
+              <div class="rx-name">Amlodipine 5mg</div>
+              <div class="rx-meta">Once daily · Morning after food</div>
+              <div class="rx-dosage">5mg × 1 tab · 6 days remaining</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:57%;background:var(--teal)"></div></div>
+            </div>
+            <span class="badge badge-Approved">Dispensed</span>
+          </div>
+
+          <div class="rx-row">
+            <div class="rx-icon" style="background:rgba(0,180,166,0.08)">🧪</div>
+            <div class="rx-info">
+              <div class="rx-name">Metformin 500mg</div>
+              <div class="rx-meta">Twice daily · After meals</div>
+              <div class="rx-dosage">500mg × 2 tabs · 6 days remaining</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:57%;background:var(--green)"></div></div>
+            </div>
+            <span class="badge badge-Approved">Dispensed</span>
+          </div>
+
+          <div class="rx-row">
+            <div class="rx-icon" style="background:rgba(245,158,11,0.08)">💉</div>
+            <div class="rx-info">
+              <div class="rx-name">Pantoprazole 40mg</div>
+              <div class="rx-meta">Once daily · 30 mins before breakfast</div>
+              <div class="rx-dosage">40mg × 1 tab · 4 days remaining</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:43%;background:var(--accent)"></div></div>
+            </div>
+            <span class="badge badge-Pending">Pending</span>
+          </div>
+
+          <div class="rx-row">
+            <div class="rx-icon" style="background:rgba(139,92,246,0.08)">🩺</div>
+            <div class="rx-info">
+              <div class="rx-name">Atorvastatin 10mg</div>
+              <div class="rx-meta">Once daily · Bedtime</div>
+              <div class="rx-dosage">10mg × 1 tab · 6 days remaining</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:57%;background:var(--purple)"></div></div>
+            </div>
+            <span class="badge badge-Pending">Pending</span>
+          </div>
+        </div>
+
+        <!-- Side panels -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-hdr">
+              <div class="card-title"><div class="dot amber"></div>Today's Schedule</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.12);">
+                <span>☀️</span>
+                <div style="flex:1"><div style="font-size:12px;font-weight:600;">Morning — 8:00 AM</div><div style="font-size:11px;color:var(--muted)">Amlodipine, Metformin</div></div>
+                <span class="status-pill status-active">Done</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.12);">
+                <span>🌤️</span>
+                <div style="flex:1"><div style="font-size:12px;font-weight:600;">Afternoon — 1:00 PM</div><div style="font-size:11px;color:var(--muted)">Metformin</div></div>
+                <span class="status-pill status-scheduled">Upcoming</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(11,30,61,0.03);border:1px solid var(--border);">
+                <span>🌙</span>
+                <div style="flex:1"><div style="font-size:12px;font-weight:600;">Night — 9:00 PM</div><div style="font-size:11px;color:var(--muted)">Atorvastatin, Pantoprazole</div></div>
+                <span class="status-pill status-done">Pending</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <div class="card-title"><div class="dot red"></div>Allergy Alert</div>
+            </div>
+            <div style="background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.15);border-radius:10px;padding:12px;">
+              <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:4px;">⚠️ Penicillin Allergy</div>
+              <div style="font-size:11px;color:var(--muted)">All prescriptions are screened against your known allergens.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr">
+              <div class="card-title"><div class="dot"></div>Prescribed By</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(0,180,166,0.05);border:1px solid rgba(0,180,166,0.12);">
+              <span style="font-size:22px;">👩‍⚕️</span>
+              <div>
+                <div style="font-size:13px;font-weight:700;color:var(--text)">Dr. Priya Sharma</div>
+                <div style="font-size:11px;color:var(--muted)">General Medicine · Mar 20, 2026</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const PATIENT_NAME = 'Rahul Kumar';
+
+// ── Navigation ───────────────────────────────────────────────────────────────
+function showSection(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function navOf(id) {
+  return [...document.querySelectorAll('.nav-item')]
+    .find(n => (n.getAttribute('onclick') || '').includes("'" + id + "'"));
+}
+
+// ── Doctor data (mirrors MySQL /api/doctors) ─────────────────────────────────
+const DOCTORS = {
+  'Cardiology':      [{ name:'Dr. Arjun Nair',    sub:'Senior Cardiologist · 12 yrs',    avatar:'👨‍⚕️' },
+                      { name:'Dr. Meera Reddy',   sub:'Interventional Cardiology · 9 yrs',avatar:'👩‍⚕️' },
+                      { name:'Dr. Suresh Kumar',  sub:'Heart Failure Specialist · 15 yrs',avatar:'👨‍⚕️' }],
+  'Neurology':       [{ name:'Dr. Kavitha Iyer',  sub:'Consultant Neurologist · 11 yrs',  avatar:'👩‍⚕️' },
+                      { name:'Dr. Rajan Menon',   sub:'Stroke & Epilepsy · 14 yrs',       avatar:'👨‍⚕️' }],
+  'Orthopedics':     [{ name:'Dr. Vikram Singh',  sub:'Joint Replacement · 10 yrs',       avatar:'👨‍⚕️' },
+                      { name:'Dr. Anitha Paul',   sub:'Sports Medicine · 8 yrs',          avatar:'👩‍⚕️' }],
+  'Pediatrics':      [{ name:'Dr. Sunita Rao',    sub:'Consultant Pediatrician · 13 yrs', avatar:'👩‍⚕️' },
+                      { name:'Dr. Kiran Bose',    sub:'Neonatology · 7 yrs',              avatar:'👨‍⚕️' }],
+  'Ophthalmology':   [{ name:'Dr. Padma Laxmi',   sub:'Cataract & Retina · 10 yrs',       avatar:'👩‍⚕️' },
+                      { name:'Dr. George Thomas', sub:'Glaucoma Specialist · 12 yrs',     avatar:'👨‍⚕️' }],
+  'Dermatology':     [{ name:'Dr. Nisha Verma',   sub:'Cosmetic Dermatology · 9 yrs',     avatar:'👩‍⚕️' }],
+  'General Medicine':[{ name:'Dr. Priya Sharma',  sub:'General Physician · 10 yrs',       avatar:'👩‍⚕️' },
+                      { name:'Dr. Mohan Das',     sub:'Family Medicine · 8 yrs',          avatar:'👨‍⚕️' }],
+};
+
+// ── Mock appointments (mirrors /api/my_appointments) ─────────────────────────
+let myAppointments = [
+  { id:'APT-001', doctor_name:'Dr. Priya Sharma', appointment_date:'2026-03-24', appointment_time:'10:30 AM', status:'Approved',  override_message:null, rescheduled_time:null },
+  { id:'APT-002', doctor_name:'Dr. Arjun Nair',   appointment_date:'2026-03-25', appointment_time:'02:00 PM', status:'Pending',   override_message:null, rescheduled_time:null },
+  { id:'APT-000', doctor_name:'Dr. Meera Reddy',  appointment_date:'2026-03-20', appointment_time:'09:00 AM', status:'Approved',  override_message:null, rescheduled_time:null },
+];
+
+// ── filterDocs — mirrors patient.html filterDocs() ──────────────────────────
+function filterDocs(spec, el) {
+  document.querySelectorAll('.spec-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('cat-title').innerText = 'Specialists in ' + spec;
+
+  const container = document.getElementById('doc-container');
+  container.innerHTML = '';
+  const docs = DOCTORS[spec] || [];
+
+  if (!docs.length) {
+    container.innerHTML = '<div class="empty-msg">No doctors listed for this specialization.</div>';
+    return;
+  }
+
+  docs.forEach((d, idx) => {
+    const safeId = d.name.replace(/[\s.]/g, '-');
+    const div = document.createElement('div');
+    div.className = 'doc-card';
+    div.style.animationDelay = idx * 0.07 + 's';
+    // Matches patient.html card structure exactly
+    div.innerHTML = `
+      <div class="doc-avatar">${d.avatar}</div>
+      <div class="doc-name">${d.name}</div>
+      <div class="doc-sub">${d.sub}</div>
+      <div class="date-section">
+        <span class="date-label">Your Email</span>
+        <input type="email" class="email-input" placeholder="you@example.com"
+               id="email-${safeId}">
+        <span class="date-label" style="margin-top:10px;display:block;">Select Date</span>
+        <input type="date" class="date-input"
+               min="${new Date().toISOString().split('T')[0]}"
+               onchange="proceed('${d.name}', this.value, document.getElementById('email-${safeId}').value)">
+      </div>`;
+    container.appendChild(div);
+  });
+}
+
+// ── proceed — mirrors patient.html proceed() ─────────────────────────────────
+function proceed(doctorName, date, email) {
+  if (!date) return;
+  if (!email || !email.includes('@')) {
+    showToast('Please enter a valid email before selecting a date.');
+    return;
+  }
+  // Real app: window.location.href = `/doctor?name=...&date=...&patient=...&email=...`
+  const id = 'APT-' + String(myAppointments.length + 1).padStart(3, '0');
+  myAppointments.push({
+    id, doctor_name: doctorName,
+    appointment_date: date, appointment_time: '— (Pending)',
+    status: 'Pending', override_message: null, rescheduled_time: null
+  });
+  loadMyAppointments();
+  document.getElementById('pending-badge').innerText =
+    myAppointments.filter(a => a.status === 'Pending').length;
+  showToast(`Appointment request sent to ${doctorName} for ${date}!`);
+}
+
+// ── loadMyAppointments — mirrors patient.html loadMyAppointments() ───────────
+function loadMyAppointments() {
+  const tbody = document.getElementById('my-appts-body');
+  if (!myAppointments.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">No appointments booked yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  myAppointments.forEach(a => {
+    const isOverridden = a.status === 'Emergency_Override';
+    let notice = '—';
+    if (isOverridden && a.override_message) {
+      const rescheduled = a.rescheduled_time
+        ? `<br><strong>Auto-rescheduled to: ${a.rescheduled_time}</strong> (same date)`
+        : '<br><em>No slots available — please rebook.</em>';
+      notice = `<div class="override-notice">🚨 ${a.override_message}${rescheduled}</div>`;
+    }
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="bid">${a.id}</span></td>
+        <td>${a.doctor_name}</td>
+        <td>${a.appointment_date}</td>
+        <td>${a.appointment_time}</td>
+        <td><span class="badge badge-${a.status}">${a.status.replace('_',' ')}</span></td>
+        <td>${notice}</td>
+      </tr>`;
+  });
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ── Logout ────────────────────────────────────────────────────────────────────
+async function logout() {
+  // await fetch('/logout', { method: 'POST' });
+  // window.location.href = '/login';
+  showToast('Logged out successfully.');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+filterDocs('Cardiology', document.querySelector('.spec-item.active'));
+loadMyAppointments();
+</script>
+</body>
+</html>

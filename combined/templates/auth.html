@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediCore — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f7ff;--white:#fff;--blue:#1849f5;--blue2:#0f35cc;
+  --blue-light:#e8effe;--blue-mid:#c7d4fd;--border:#dde4f7;
+  --navy:#060f2e;--text:#0d1440;--muted:#6170a0;--muted2:#9aa3c2;
+  --danger:#e53e3e;--success:#16a34a;--warn:#d97706;
+  --display:'Syne',sans-serif;--body:'DM Sans',sans-serif;
+}
+html,body{height:100%;background:var(--bg);}
+body{font-family:var(--body);color:var(--text);}
+.layout{display:grid;grid-template-columns:1fr 1fr;height:100vh;}
+
+/* ── LEFT ── */
+.left{background:var(--navy);position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;padding:48px;}
+.mesh{position:absolute;inset:0;pointer-events:none;}
+.mc{position:absolute;border-radius:50%;filter:blur(70px);animation:drift 8s ease-in-out infinite alternate;}
+.mc1{width:480px;height:480px;top:-100px;left:-80px;background:rgba(24,73,245,.35);}
+.mc2{width:340px;height:340px;bottom:-80px;right:-60px;background:rgba(99,130,255,.22);animation-delay:2s;}
+.mc3{width:260px;height:260px;top:45%;left:35%;background:rgba(14,53,204,.18);animation-delay:4s;}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(20px,28px)}}
+.grid-ov{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:40px 40px;}
+.left-top{position:relative;z-index:1;}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:56px;}
+.brand-icon{width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,#3b66f7,#1a40d4);
+  display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 8px 26px rgba(24,73,245,.5);}
+.brand-name{font-family:var(--display);font-weight:800;font-size:21px;color:#fff;}
+.brand-sub{font-size:11px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.1em;margin-top:1px;}
+.left-head{font-family:var(--display);font-weight:800;font-size:34px;color:#fff;line-height:1.18;letter-spacing:-.03em;margin-bottom:18px;}
+.left-head span{background:linear-gradient(90deg,#7da2ff,#a5bcff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
+.left-sub{font-size:14px;color:rgba(255,255,255,.5);line-height:1.72;max-width:320px;margin-bottom:28px;}
+.pills{display:flex;flex-wrap:wrap;gap:8px;}
+.pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:99px;padding:7px 14px;font-size:12px;font-weight:600;color:rgba(255,255,255,.8);}
+.left-bottom{position:relative;z-index:1;display:flex;gap:16px;}
+.stat{flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:18px 16px;}
+.stat-n{font-family:var(--display);font-size:26px;font-weight:800;color:#fff;}
+.stat-l{font-size:11px;color:rgba(255,255,255,.42);margin-top:3px;text-transform:uppercase;letter-spacing:.07em;}
+
+/* ── RIGHT ── */
+.right{background:var(--white);display:flex;align-items:center;justify-content:center;padding:40px;overflow-y:auto;}
+.form-wrap{width:100%;max-width:400px;}
+
+/* Role cards */
+.form-title{font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:-.02em;margin-bottom:6px;}
+.form-sub{font-size:13px;color:var(--muted);margin-bottom:26px;}
+.role-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+.rc{background:var(--bg);border:2px solid var(--border);border-radius:14px;padding:18px 10px;cursor:pointer;transition:.2s;text-align:center;font-family:var(--body);}
+.rc:hover{background:var(--blue-light);border-color:var(--blue-mid);transform:translateY(-2px);}
+.rc.active{background:var(--blue-light);border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,73,245,.15);transform:translateY(-2px);}
+.rc-icon{font-size:28px;margin-bottom:8px;}
+.rc-name{font-size:13px;font-weight:700;}
+.rc-hint{font-size:10px;color:var(--muted2);margin-top:3px;}
+.patient-card{background:var(--bg);border:2px solid var(--border);border-radius:14px;padding:14px 18px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+.patient-card:hover{background:var(--blue-light);border-color:var(--blue-mid);}
+.patient-card.active{background:var(--blue-light);border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,73,245,.15);}
+
+/* Form fields */
+.field{margin-bottom:15px;}
+.field label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted2);display:block;margin-bottom:6px;}
+input{width:100%;background:var(--bg);border:1.5px solid var(--border);color:var(--text);font-family:var(--body);font-size:14px;border-radius:10px;padding:12px 14px;outline:none;transition:.2s;}
+input:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(24,73,245,.1);}
+input::placeholder{color:var(--muted2);}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:42px;}
+.pw-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:15px;color:var(--muted2);}
+
+/* OTP input boxes */
+.otp-boxes{display:flex;gap:10px;justify-content:center;margin:20px 0;}
+.otp-box{width:52px;height:60px;text-align:center;font-size:24px;font-weight:800;font-family:var(--display);
+  background:var(--bg);border:2px solid var(--border);border-radius:12px;outline:none;
+  color:var(--blue);transition:.2s;caret-color:var(--blue);}
+.otp-box:focus{border-color:var(--blue);background:var(--white);box-shadow:0 0 0 3px rgba(24,73,245,.1);}
+.otp-box.filled{border-color:var(--blue);background:var(--blue-light);}
+
+/* Step indicator */
+.steps{display:flex;align-items:center;gap:8px;margin-bottom:24px;}
+.step{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;transition:.2s;}
+.step.done{background:var(--blue);color:#fff;}
+.step.active{background:var(--blue-light);color:var(--blue);border:2px solid var(--blue);}
+.step.todo{background:var(--bg);color:var(--muted2);border:2px solid var(--border);}
+.step-line{flex:1;height:2px;background:var(--border);transition:.2s;}
+.step-line.done{background:var(--blue);}
+.step-label{font-size:11px;color:var(--muted2);text-align:center;margin-top:3px;}
+
+/* OTP sent banner */
+.otp-banner{background:var(--blue-light);border:1px solid var(--blue-mid);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:13px;color:var(--blue);font-weight:500;display:none;}
+.otp-banner.show{display:block;}
+/* Patient OTP display */
+.otp-display{background:linear-gradient(135deg,#1849f5,#0f35cc);border-radius:14px;padding:20px;text-align:center;margin-bottom:18px;display:none;}
+.otp-display.show{display:block;}
+.otp-display-label{font-size:12px;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+.otp-display-code{font-size:42px;font-weight:900;color:#fff;letter-spacing:12px;font-family:var(--display);}
+.otp-display-hint{font-size:11px;color:rgba(255,255,255,.6);margin-top:8px;}
+
+.submit-btn{width:100%;padding:13px;border-radius:12px;font-family:var(--display);font-size:15px;font-weight:700;cursor:pointer;border:none;background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;box-shadow:0 6px 18px rgba(24,73,245,.3);display:flex;align-items:center;justify-content:center;gap:9px;transition:.22s;}
+.submit-btn:hover{transform:translateY(-1px);box-shadow:0 9px 24px rgba(24,73,245,.38);}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.back-btn{width:100%;padding:11px;border-radius:12px;font-family:var(--display);font-size:14px;font-weight:600;cursor:pointer;border:1.5px solid var(--border);background:transparent;color:var(--muted);margin-top:10px;transition:.2s;}
+.back-btn:hover{border-color:var(--blue-mid);color:var(--blue);}
+.resend-row{text-align:center;margin-top:14px;font-size:13px;color:var(--muted2);}
+.resend-btn{color:var(--blue);font-weight:600;cursor:pointer;background:none;border:none;font-family:var(--body);font-size:13px;}
+.resend-btn:disabled{color:var(--muted2);cursor:not-allowed;}
+
+.alert{border-radius:11px;padding:12px 15px;font-size:13px;font-weight:500;margin-bottom:14px;display:none;align-items:flex-start;gap:9px;}
+.alert.show{display:flex;}
+.alert.err{background:#fff5f5;border:1px solid #fecaca;color:var(--danger);}
+.alert.warn{background:#fffbeb;border:1px solid #fde68a;color:var(--warn);}
+.a-title{font-weight:700;}.a-msg{margin-top:2px;font-weight:400;}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:17px;height:17px;border:2px solid rgba(255,255,255,.3);border-top:2px solid #fff;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeUp .35s ease both;}
+
+/* Admin section */
+.admin-divider{display:flex;align-items:center;gap:10px;margin:20px 0;color:var(--muted2);font-size:12px;}
+.admin-divider::before,.admin-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.admin-link{text-align:center;font-size:12px;color:var(--muted2);}
+.admin-link span{color:var(--blue);font-weight:600;cursor:pointer;}
+
+@media(max-width:768px){.layout{grid-template-columns:1fr;}.left{display:none;}.right{padding:24px 18px;}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- LEFT PANEL -->
+  <div class="left">
+    <div class="mesh"><div class="mc mc1"></div><div class="mc mc2"></div><div class="mc mc3"></div></div>
+    <div class="grid-ov"></div>
+    <div class="left-top">
+      <div class="brand">
+        <div class="brand-icon">🏥</div>
+        <div><div class="brand-name">MediCore</div><div class="brand-sub">Hospital System</div></div>
+      </div>
+      <div class="left-head">Secure OTP<br>login for <span>every role.</span></div>
+      <div class="left-sub">Doctor & Pharmacist receive OTP via email. Patients get OTP on-screen using their unique ID. Admin uses password login.</div>
+      <div class="pills">
+        <div class="pill">🛡️ Admin → Password</div>
+        <div class="pill">🩺 Doctor → Email OTP</div>
+        <div class="pill">💊 Pharmacist → Email OTP</div>
+        <div class="pill">🧑‍⚕️ Patient → ID + OTP</div>
+      </div>
+    </div>
+    <div class="left-bottom">
+      <div class="stat"><div class="stat-n" id="sTotal">—</div><div class="stat-l">Total Users</div></div>
+      <div class="stat"><div class="stat-n" id="sDoctors">—</div><div class="stat-l">Doctors</div></div>
+      <div class="stat"><div class="stat-n" id="sPatients">—</div><div class="stat-l">Patients</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right">
+    <div class="form-wrap fade">
+
+      <!-- ── STEP 1: Role + Identifier ── -->
+      <div id="step1">
+        <div class="form-title">Sign In</div>
+        <div class="form-sub">Select your role to get started</div>
+
+        <!-- Role cards: Doctor, Pharmacist -->
+        <div class="role-grid">
+          <div class="rc" onclick="selectRole('doctor',this)">
+            <div class="rc-icon">🩺</div>
+            <div class="rc-name">Doctor</div>
+            <div class="rc-hint">OTP to email</div>
+          </div>
+          <div class="rc" onclick="selectRole('pharmacist',this)">
+            <div class="rc-icon">💊</div>
+            <div class="rc-name">Pharmacist</div>
+            <div class="rc-hint">OTP to email</div>
+          </div>
+          <div class="rc" onclick="selectRole('admin',this)">
+            <div class="rc-icon">🛡️</div>
+            <div class="rc-name">Admin</div>
+            <div class="rc-hint">Password login</div>
+          </div>
+        </div>
+
+        <!-- Patient card -->
+        <div class="patient-card" id="patientCard" onclick="selectRole('patient',this)">
+          <div class="rc-icon" style="font-size:24px">🧑‍⚕️</div>
+          <div>
+            <div class="rc-name">Patient</div>
+            <div class="rc-hint" style="font-size:11px;color:var(--muted2)">Enter your Patient ID → receive OTP on screen</div>
+          </div>
+        </div>
+
+        <div class="alert err" id="s1-err"><span>⚠</span><div><div class="a-title" id="s1-err-t">Error</div><div class="a-msg" id="s1-err-m"></div></div></div>
+
+        <!-- Doctor / Pharmacist fields -->
+        <div id="emailFields" style="display:none">
+          <div class="field">
+            <label>Email Address</label>
+            <input id="inp-email" type="email" placeholder="your@email.com" onkeydown="if(event.key==='Enter')sendOTP()"/>
+          </div>
+          <button class="submit-btn" id="sendOtpBtn" onclick="sendOTP()">Send OTP →</button>
+        </div>
+
+        <!-- Patient fields -->
+        <div id="patientFields" style="display:none">
+          <div class="field">
+            <label>Patient ID</label>
+            <input id="inp-pid" placeholder="e.g. PAT001"
+              style="text-transform:uppercase;font-size:20px;font-weight:800;letter-spacing:.1em;text-align:center"
+              oninput="this.value=this.value.toUpperCase()"
+              onkeydown="if(event.key==='Enter')sendPatientOTP()"/>
+          </div>
+          <button class="submit-btn" id="sendPatientOtpBtn" onclick="sendPatientOTP()">Get OTP →</button>
+        </div>
+
+        <!-- Admin fields -->
+        <div id="adminFields" style="display:none">
+          <div class="field">
+            <label>Email Address</label>
+            <input id="inp-admin-email" type="email" placeholder="admin@hospital.com" onkeydown="if(event.key==='Enter')doAdminLogin()"/>
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <div class="pw-wrap">
+              <input id="inp-admin-pw" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doAdminLogin()"/>
+              <button class="pw-eye" onclick="togglePw()" type="button">👁</button>
+            </div>
+          </div>
+          <button class="submit-btn" id="adminLoginBtn" onclick="doAdminLogin()">Sign In →</button>
+        </div>
+      </div>
+
+      <!-- ── STEP 2: OTP Verification ── -->
+      <div id="step2" style="display:none">
+
+        <div class="form-title" id="otpTitle">Check Your Email</div>
+        <div class="form-sub" id="otpSub">Enter the 6-digit OTP sent to your email</div>
+
+        <!-- Email banner -->
+        <div class="otp-banner" id="otpBanner" style="display:none;background:#e8f0fe;border:1px solid #bbcffd;border-radius:12px;padding:12px 16px;font-size:13px;color:#1a6ef5;margin:14px 0"></div>
+
+        <!-- OTP sent indicator (no code shown) -->
+        <div id="otpDisplay" style="display:none;background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:14px;padding:18px;text-align:center;margin:14px 0">
+          <div style="font-size:28px;margin-bottom:6px">📱</div>
+          <div style="font-weight:700;color:#16a34a;font-size:14px">OTP sent to your registered email</div>
+          <div style="font-size:12px;color:#6b7a99;margin-top:4px">Check your inbox and enter the code below</div>
+        </div>
+
+        <!-- Error -->
+        <div id="s2-err" style="display:none;background:#fff5f5;border:1px solid #fecaca;color:#ef4444;border-radius:10px;padding:12px 16px;font-size:13px;margin:10px 0">
+          <span id="s2-err-m">Invalid OTP</span>
+        </div>
+
+        <!-- OTP Input -->
+        <div style="margin:20px 0">
+          <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#6b7a99;display:block;margin-bottom:8px">Enter OTP Code</label>
+          <input
+            id="otp-single"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="_ _ _ _ _ _"
+            autocomplete="one-time-code"
+            style="width:100%;text-align:center;font-size:32px;font-weight:800;
+              letter-spacing:16px;padding:16px 12px;border-radius:14px;
+              border:2px solid #d0e2ff;background:#f0f6ff;
+              color:#1a6ef5;font-family:monospace;outline:none;
+              transition:border .2s,box-shadow .2s;display:block"
+            oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,6);if(this.value.length===6)setTimeout(verifyOTP,200)"
+            onkeydown="if(event.key==='Enter'&&this.value.length===6)verifyOTP()"
+            onfocus="this.style.borderColor='#1a6ef5';this.style.boxShadow='0 0 0 3px rgba(26,110,245,0.15)';this.style.background='#fff'"
+            onblur="this.style.borderColor='#d0e2ff';this.style.boxShadow='none';this.style.background='#f0f6ff'"
+          />
+          <div style="font-size:12px;color:#94a3b8;text-align:center;margin-top:6px">Type your 6-digit code above · Auto-submits when complete</div>
+        </div>
+
+        <!-- Verify button -->
+        <button class="submit-btn" id="verifyBtn" onclick="verifyOTP()" style="margin-top:8px">
+          Verify & Login →
+        </button>
+
+        <!-- Resend -->
+        <div style="text-align:center;margin-top:16px;font-size:13px;color:#94a3b8">
+          Didn't receive it?
+          <button id="resendBtn" onclick="resendOTP()" style="color:#1a6ef5;font-weight:600;cursor:pointer;background:none;border:none;font-size:13px;padding:0 4px">Resend OTP</button>
+          <span id="resendTimer" style="color:#94a3b8"></span>
+        </div>
+
+        <!-- Back -->
+        <button class="back-btn" onclick="showStep1()" style="margin-top:12px;width:100%;padding:10px;background:transparent;border:1.5px solid #d0e2ff;border-radius:10px;color:#6b7a99;font-size:13px;cursor:pointer">
+          ← Back
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8000';
+const ROUTES = { admin:'admin', doctor:'doctor', pharmacist:'pharm', patient:'patient' };
+let currentRole = '';
+let currentUserId = null;
+let resendInterval = null;
+
+// ── Load stats ────────────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const res  = await fetch(`${API}/auth/users/stats`);
+    const data = await res.json();
+    const total  = Object.values(data.by_status || {}).reduce((a,b)=>a+b,0);
+    const byRole = data.by_role || {};
+    document.getElementById('sTotal').textContent    = total;
+    document.getElementById('sDoctors').textContent  = byRole.doctor  || 0;
+    document.getElementById('sPatients').textContent = byRole.patient || 0;
+  } catch(e) {}
+}
+loadStats();
+
+// ── Role selection ────────────────────────────────────────────────────────────
+function selectRole(role, el) {
+  currentRole = role;
+  document.querySelectorAll('.rc, .patient-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  clearErrors();
+  document.getElementById('emailFields').style.display   = 'none';
+  document.getElementById('patientFields').style.display = 'none';
+  document.getElementById('adminFields').style.display   = 'none';
+  if (role === 'doctor' || role === 'pharmacist') {
+    document.getElementById('emailFields').style.display = 'block';
+    document.getElementById('inp-email').focus();
+  } else if (role === 'patient') {
+    document.getElementById('patientFields').style.display = 'block';
+    document.getElementById('inp-pid').focus();
+  } else if (role === 'admin') {
+    document.getElementById('adminFields').style.display = 'block';
+    document.getElementById('inp-admin-email').focus();
+  }
+}
+
+// ── Send OTP — Doctor / Pharmacist ────────────────────────────────────────────
+async function sendOTP() {
+  clearErrors();
+
+  // Build request body based on current role
+  let body = { role: currentRole };
+
+  if (currentRole === 'patient') {
+    const pid = document.getElementById('inp-pid').value.trim().toUpperCase();
+    if (!pid) { showErr('s1', 'Enter your Patient ID', ''); return; }
+    body.patient_id = pid;
+  } else {
+    const email = document.getElementById('inp-email').value.trim();
+    if (!email) { showErr('s1', 'Enter your email address', ''); return; }
+    body.email = email;
+  }
+
+  const btn = document.getElementById('sendOtpBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending OTP…';
+
+  try {
+    const res  = await fetch(`${API}/auth/otp/request`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = typeof data.detail === 'object'
+        ? (data.detail.message || JSON.stringify(data.detail))
+        : (data.detail || 'Failed to send OTP');
+      showErr('s1', msg, '');
+      return;
+    }
+    const email = body.email || null;
+    const pid   = body.patient_id || null;
+    showStep2(data, email, pid);
+  } catch(e) { showErr('s1', 'Connection Error: ' + e.message, ''); }
+  finally  { btn.disabled = false; btn.innerHTML = 'Send OTP →'; }
+}
+
+// ── Send OTP — Patient ────────────────────────────────────────────────────────
+async function sendPatientOTP() {
+  clearErrors();
+  const pid = document.getElementById('inp-pid').value.trim().toUpperCase();
+  if (!pid) { showErr('s1', 'Enter your Patient ID', ''); return; }
+  const btn = document.getElementById('sendPatientOtpBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Getting OTP…';
+  try {
+    const res  = await fetch(`${API}/auth/otp/request`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ patient_id: pid })
+    });
+    const data = await res.json();
+    if (!res.ok) { showErr('s1', data.detail || 'Patient ID not found', ''); return; }
+    currentUserId = data.user_id;
+    showStep2(data, null, pid);
+  } catch(e) { showErr('s1', 'Connection Error', 'Cannot reach the server.'); }
+  finally  { btn.disabled = false; btn.innerHTML = 'Get OTP →'; }
+}
+
+// ── Admin Password Login ──────────────────────────────────────────────────────
+async function doAdminLogin() {
+  clearErrors();
+  const email = document.getElementById('inp-admin-email').value.trim();
+  const pw    = document.getElementById('inp-admin-pw').value;
+  if (!email || !pw) { showErr('s1', 'Enter email and password', ''); return; }
+  const btn = document.getElementById('adminLoginBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Signing in…';
+  try {
+    const res  = await fetch(`${API}/auth/login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password: pw })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data.detail?.message || data.detail || 'Login failed';
+      showErr('s1', 'Sign In Failed', msg);
+      return;
+    }
+    localStorage.setItem('mc_token', data.token);
+    localStorage.setItem('mc_user',  JSON.stringify(data.user));
+    window.location.href = '/admin';
+  } catch(e) { showErr('s1', 'Connection Error', 'Cannot reach the server.'); }
+  finally  { btn.disabled = false; btn.innerHTML = 'Sign In →'; }
+}
+
+// ── Show Step 2 ───────────────────────────────────────────────────────────────
+function showStep2(data, email, pid) {
+  // Hide step1, show step2
+  document.getElementById('step1').style.display = 'none';
+  document.getElementById('step2').style.display = 'block';
+
+  const banner  = document.getElementById('otpBanner');
+  const display = document.getElementById('otpDisplay');
+  const errDiv  = document.getElementById('s2-err');
+  errDiv.style.display = 'none';
+
+  // Always show email-sent message — never show OTP code on screen
+  if (data.method === 'email') {
+    document.getElementById('otpTitle').textContent = 'Check Your Email';
+    document.getElementById('otpSub').textContent   =
+      `A 6-digit OTP has been sent to ${email || 'your email'}`;
+    banner.style.display  = 'block';
+    banner.innerHTML      =
+      `📧 <strong>OTP sent!</strong> Check inbox at <strong>${email || 'your email'}</strong> · Valid for 5 minutes`;
+    display.style.display = 'none';
+  } else {
+    // Patient with no email — only case where OTP is shown on screen
+    document.getElementById('otpTitle').textContent = `Hello, ${data.name || ''}!`;
+    document.getElementById('otpSub').textContent   = 'Check your registered email for the OTP code';
+    banner.style.display  = 'none';
+    display.style.display = 'block';
+    // NOTE: We do NOT show the otp code — user must check their email
+  }
+
+  // Store identifiers for verify step
+  document.getElementById('step2').dataset.email = email || '';
+  document.getElementById('step2').dataset.pid   = pid   || '';
+
+  startResendTimer(60);
+
+  // Focus OTP input
+  setTimeout(() => {
+    const inp = document.getElementById('otp-single');
+    if (inp) { inp.value = ''; inp.focus(); }
+  }, 100);
+}// ── OTP Box Interactions ──────────────────────────────────────────────────────
+function otpInput(el, idx) {
+  // Handle paste of full OTP code
+  const val = el.value.replace(/\D/g, '');
+  if (val.length > 1) {
+    // User pasted full code
+    autoFillOtp(val);
+    document.getElementById('otp5').focus();
+    if (val.length >= 6) verifyOTP();
+    return;
+  }
+  el.value = val.slice(-1);
+  el.classList.toggle('filled', el.value !== '');
+  if (el.value && idx < 5) document.getElementById('otp'+(idx+1)).focus();
+  if (idx === 5 && el.value) verifyOTP();
+}
+function otpKey(e, idx) {
+  if (e.key === 'Backspace' && !document.getElementById('otp'+idx).value && idx > 0) {
+    document.getElementById('otp'+(idx-1)).focus();
+  }
+}
+function autoFillOtp(code) {
+  const single = document.getElementById('otp-single');
+  if (single) { single.value = code.slice(0,6); return; }
+  code.split('').forEach((d, i) => {
+    const box = document.getElementById('otp'+i);
+    if (box) { box.value = d; box.classList.add('filled'); }
+  });
+}
+function getOtpValue() {
+  const single = document.getElementById('otp-single');
+  if (single) return single.value.trim();
+  // fallback to box inputs
+  return [0,1,2,3,4,5].map(i => {
+    const el = document.getElementById('otp'+i);
+    return el ? el.value : '';
+  }).join('');
+}
+function otpSingleInput(el) {
+  // Only allow digits
+  el.value = el.value.replace(/\D/g, '').slice(0, 6);
+  // Auto-submit when 6 digits entered
+  if (el.value.length === 6) {
+    setTimeout(verifyOTP, 100);
+  }
+}
+
+function handleOtpPaste(e) {
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g,'');
+  if (text.length >= 6) {
+    autoFillOtp(text.slice(0,6));
+    document.getElementById('otp5').focus();
+    setTimeout(verifyOTP, 100);
+  }
+}
+
+function clearOtpBoxes() {
+  const single = document.getElementById('otp-single');
+  if (single) { single.value = ''; single.focus(); return; }
+  [0,1,2,3,4,5].forEach(i => {
+    const box = document.getElementById('otp'+i);
+    if (box) { box.value = ''; box.classList.remove('filled'); }
+  });
+}
+
+// ── Verify OTP ────────────────────────────────────────────────────────────────
+function showStep1() {
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step1').style.display = 'block';
+  const inp = document.getElementById('otp-single');
+  if (inp) inp.value = '';
+}
+
+async function verifyOTP() {
+  const inp  = document.getElementById('otp-single');
+  const code = inp ? inp.value.trim() : '';
+  const errDiv = document.getElementById('s2-err');
+  const errMsg = document.getElementById('s2-err-m');
+
+  errDiv.style.display = 'none';
+
+  if (code.length !== 6) {
+    errMsg.textContent   = 'Enter the complete 6-digit OTP';
+    errDiv.style.display = 'block';
+    if (inp) inp.focus();
+    return;
+  }
+
+  const email = document.getElementById('step2').dataset.email || '';
+  const pid   = document.getElementById('step2').dataset.pid   || '';
+
+  const btn = document.getElementById('verifyBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Verifying…';
+
+  const body = { otp_code: code, role: currentRole };
+  if (email) body.email      = email;
+  if (pid)   body.patient_id = pid;
+
+  try {
+    const res  = await fetch(`${API}/auth/otp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      const msg = typeof data.detail === 'object'
+        ? (data.detail.message || 'Invalid OTP')
+        : (data.detail || 'Invalid OTP');
+      errMsg.textContent   = msg;
+      errDiv.style.display = 'block';
+      if (inp) { inp.value = ''; inp.focus(); }
+      return;
+    }
+
+    // Success — save token and redirect
+    localStorage.setItem('mc_token', data.token);
+    localStorage.setItem('mc_user',  JSON.stringify(data.user));
+    window.location.href = '/' + (ROUTES[data.user.role] || '');
+
+  } catch(e) {
+    errMsg.textContent   = 'Connection error: ' + e.message;
+    errDiv.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.innerHTML = 'Verify & Login →';
+  }
+}
+// ── Resend OTP ────────────────────────────────────────────────────────────────
+async function resendOTP() {
+  const email = document.getElementById('step2').dataset.email;
+  const pid   = document.getElementById('step2').dataset.pid;
+  const body = { role: currentRole };
+  if (email) body.email      = email;
+  if (pid)   body.patient_id = pid;
+  try {
+    const res  = await fetch(`${API}/auth/otp/request`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) return;
+    if (data.otp) {
+      document.getElementById('otpDisplayCode').textContent = data.otp;
+      autoFillOtp(data.otp);
+    }
+    clearOtpBoxes();
+    startResendTimer(60);
+  } catch(e) {}
+}
+
+function startResendTimer(seconds) {
+  clearInterval(resendInterval);
+  const btn   = document.getElementById('resendBtn');
+  const timer = document.getElementById('resendTimer');
+  btn.disabled = true; btn.style.display = 'none';
+  timer.style.display = 'inline'; timer.textContent = `Resend in ${seconds}s`;
+  resendInterval = setInterval(() => {
+    seconds--;
+    timer.textContent = `Resend in ${seconds}s`;
+    if (seconds <= 0) {
+      clearInterval(resendInterval);
+      btn.disabled = false; btn.style.display = 'inline';
+      timer.style.display = 'none';
+    }
+  }, 1000);
+}
+
+function goBack() {
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step1').style.display = 'block';
+  clearOtpBoxes();
+  clearErrors();
+}
+function togglePw() {
+  const inp = document.getElementById('inp-admin-pw');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+function clearErrors() {
+  document.getElementById('s1-err').classList.remove('show');
+  document.getElementById('s2-err').classList.remove('show');
+}
+function showErr(step, title, msg) {
+  document.getElementById(`s${step}-err-t`).textContent = title;
+  document.getElementById(`s${step}-err-m`).textContent = msg;
+  document.getElementById(`s${step}-err`).classList.add('show');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - MediCare Hub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&family=Oxanium:wght@600;700;800&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --navy:    #0b1e3d; --navy2:   #112958; --teal:    #00b4a6; --teal2:   #00d4c4;
+            --sky:     #38bdf8; --accent:  #f59e0b; --red:     #ef4444; --green:   #22c55e;
+            --surface: #f0f4fa; --card:    #ffffff; --border:  rgba(0,180,166,0.18);
+            --text:    #0b1e3d; --muted:   #5b7099;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+        /* Sidebar */
+        .sidebar { position: fixed; left:0; top:0; bottom:0; width:72px; background:var(--navy); display:flex; flex-direction:column; align-items:center; padding:24px 0; gap:8px; z-index:100; border-right:1px solid rgba(255,255,255,0.05); }
+        .sidebar-logo { width:42px; height:42px; background:var(--teal); border-radius:12px; display:flex; align-items:center; justify-content:center; margin-bottom:24px; box-shadow:0 0 20px rgba(0,180,166,0.4); font-size:1.3rem; }
+        .sidebar-icon { width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:rgba(255,255,255,0.35); cursor:pointer; transition:all 0.2s; position:relative; }
+        .sidebar-icon svg { width:20px; height:20px; }
+        .sidebar-icon:hover, .sidebar-icon.active { background:rgba(0,180,166,0.15); color:var(--teal); }
+        .sidebar-icon.active::before { content:''; position:absolute; left:0; width:3px; height:24px; background:var(--teal); border-radius:0 3px 3px 0; }
+        .sidebar-bottom { margin-top:auto; display:flex; flex-direction:column; align-items:center; gap:8px; }
+        .avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--teal),var(--sky)); display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-size:12px; font-weight:700; color:white; cursor:pointer; }
+
+        /* Main */
+        .main { margin-left:72px; min-height:100vh; display:flex; flex-direction:column; }
+
+        /* Topbar */
+        .topbar { background:var(--navy); padding:0 40px; height:68px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:90; border-bottom:1px solid rgba(255,255,255,0.06); }
+        .breadcrumb { font-size:12px; color:rgba(255,255,255,0.4); letter-spacing:0.05em; }
+        .breadcrumb span { color:var(--teal); font-weight:500; }
+        .page-title { font-family:'Syne',sans-serif; font-size:18px; font-weight:700; color:white; letter-spacing:-0.02em; margin-top:2px; }
+        .topbar-right { display:flex; align-items:center; gap:14px; }
+        .status-pill { display:flex; align-items:center; gap:6px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.25); padding:5px 12px; border-radius:20px; font-size:12px; color:var(--green); font-weight:500; }
+        .status-dot { width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 6px var(--green); animation:pdot 2s infinite; }
+        .emg-pill { display:flex; align-items:center; gap:6px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.25); padding:5px 12px; border-radius:20px; font-size:12px; color:var(--red); font-weight:600; }
+        .emg-dot { width:7px; height:7px; border-radius:50%; background:var(--red); box-shadow:0 0 6px var(--red); animation:pdot 1.2s infinite; }
+        @keyframes pdot { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        .nav-link { font-size:12px; color:var(--muted); text-decoration:none; padding:6px 12px; border-radius:7px; border:1px solid rgba(91,112,153,0.25); background:rgba(255,255,255,0.07); transition:all 0.2s; font-weight:500; }
+        .nav-link:hover { background:rgba(255,255,255,0.13); color:var(--text); border-color:rgba(91,112,153,0.4); }
+
+        /* Content */
+        .content { padding:36px 40px; flex:1; }
+
+        /* KPI */
+        .kpi-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-bottom:36px; }
+        .kpi-card { background:var(--card); border-radius:14px; padding:18px 20px; border:1px solid rgba(0,0,0,0.05); box-shadow:0 2px 12px rgba(11,30,61,0.06); display:flex; align-items:center; gap:14px; animation:fadeUp 0.5s ease both; }
+        .kpi-card:nth-child(1){animation-delay:.05s}.kpi-card:nth-child(2){animation-delay:.1s}.kpi-card:nth-child(3){animation-delay:.15s}.kpi-card:nth-child(4){animation-delay:.2s}.kpi-card:nth-child(5){animation-delay:.25s}
+        @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+        .kpi-icon { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .kpi-icon svg { width:22px; height:22px; }
+        .kpi-icon.teal  { background:rgba(0,180,166,0.1);  color:var(--teal); }
+        .kpi-icon.amber { background:rgba(245,158,11,0.1); color:var(--accent); }
+        .kpi-icon.green { background:rgba(34,197,94,0.1);  color:var(--green); }
+        .kpi-icon.grey  { background:rgba(91,112,153,0.1); color:var(--muted); }
+        .kpi-icon.red   { background:rgba(239,68,68,0.1);  color:var(--red); }
+        .kpi-val   { font-family:'Oxanium',sans-serif; font-size:24px; font-weight:800; color:var(--text); line-height:1; }
+        .kpi-label { font-size:11px; color:var(--muted); margin-top:3px; font-weight:500; }
+
+        /* Panel */
+        .panel { background:var(--card); border-radius:16px; padding:24px 26px; border:1px solid rgba(0,0,0,0.05); box-shadow:0 4px 20px rgba(11,30,61,0.06); margin-bottom:28px; animation:fadeUp 0.55s ease both; }
+        .panel.emg-panel { border:1.5px solid rgba(239,68,68,0.25); }
+        .panel-hdr { display:flex; align-items:center; justify-content:space-between; padding-bottom:16px; border-bottom:1px solid rgba(0,0,0,0.05); margin-bottom:20px; }
+        .panel-title { font-family:'Syne',sans-serif; font-size:15px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:8px; }
+        .pdot { width:8px; height:8px; border-radius:50%; background:var(--teal); flex-shrink:0; }
+        .pdot.r { background:var(--red); }
+
+        /* Filter */
+        .filter-bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+        .filter-btn { padding:6px 16px; border:1.5px solid rgba(0,0,0,0.1); border-radius:20px; background:white; cursor:pointer; font-size:12px; font-weight:600; transition:all 0.2s; font-family:'DM Sans',sans-serif; color:var(--muted); }
+        .filter-btn:hover      { border-color:var(--teal); color:var(--teal); }
+        .filter-btn.active     { background:var(--teal); color:white; border-color:var(--teal); }
+        .filter-btn.emg-active { background:var(--red);  color:white; border-color:var(--red); }
+
+        /* Table */
+        .table-wrap { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; min-width:700px; }
+        th { background:#f8fafc; padding:10px 14px; text-align:left; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); border-bottom:1.5px solid rgba(0,0,0,0.07); }
+        td { padding:13px 14px; border-bottom:1px solid rgba(0,0,0,0.04); font-size:13px; vertical-align:middle; }
+        tr:last-child td { border-bottom:none; }
+        tr:hover td { background:rgba(0,180,166,0.025); }
+        tr.emg-row td { background:rgba(239,68,68,0.025); }
+        tr.emg-row:hover td { background:rgba(239,68,68,0.06); }
+        .bid { font-family:'DM Mono',monospace; font-size:12px; color:var(--teal); font-weight:600; }
+        .bid.r { color:var(--red); }
+
+        /* Badges */
+        .badge { padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+        .badge-Pending            { background:rgba(245,158,11,0.1); color:var(--accent); }
+        .badge-Approved           { background:rgba(34,197,94,0.1);  color:var(--green); }
+        .badge-Rejected           { background:rgba(91,112,153,0.1); color:var(--muted); }
+        .badge-Cancelled          { background:rgba(91,112,153,0.1); color:var(--muted); }
+        .badge-Emergency_Override { background:rgba(239,68,68,0.1);  color:var(--red); border:1px solid rgba(239,68,68,0.2); }
+        .tbadge { padding:2px 8px; border-radius:5px; font-size:10px; font-weight:700; letter-spacing:0.04em; }
+        .tbadge.Normal    { background:rgba(0,180,166,0.1); color:var(--teal); }
+        .tbadge.Emergency { background:rgba(239,68,68,0.1); color:var(--red); }
+
+        /* Action btns */
+        .abtn { padding:5px 12px; border:none; border-radius:7px; cursor:pointer; font-size:11px; font-weight:700; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
+        .abtn.ok  { background:rgba(34,197,94,0.1); color:var(--green); border:1px solid rgba(34,197,94,0.2); }
+        .abtn.ok:hover  { background:var(--green); color:white; }
+        .abtn.ng  { background:rgba(91,112,153,0.1); color:var(--muted); margin-left:5px; border:1px solid rgba(91,112,153,0.15); }
+        .abtn.ng:hover  { background:var(--muted); color:white; }
+        .abtn.del { background:rgba(239,68,68,0.08); color:var(--red); margin-left:5px; border:1px solid rgba(239,68,68,0.18); }
+        .abtn.del:hover { background:var(--red); color:white; }
+
+        /* Delete Confirm Modal */
+        .modal-backdrop { position:fixed; inset:0; background:rgba(11,30,61,0.55); backdrop-filter:blur(3px); z-index:1000; display:none; align-items:center; justify-content:center; }
+        .modal-backdrop.open { display:flex; }
+        .modal { background:var(--card); border-radius:16px; padding:30px 32px; max-width:420px; width:90%; box-shadow:0 20px 60px rgba(11,30,61,0.3); animation:modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+        @keyframes modalIn { from{opacity:0;transform:scale(0.88)} to{opacity:1;transform:scale(1)} }
+        .modal-icon { width:52px; height:52px; border-radius:14px; background:rgba(239,68,68,0.1); display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+        .modal-icon svg { width:26px; height:26px; color:var(--red); }
+        .modal-title { font-family:'Syne',sans-serif; font-size:17px; font-weight:700; color:var(--text); margin-bottom:8px; }
+        .modal-body  { font-size:13px; color:var(--muted); line-height:1.6; }
+        .modal-id    { font-family:'DM Mono',monospace; font-size:13px; font-weight:600; color:var(--red); background:rgba(239,68,68,0.07); padding:6px 12px; border-radius:7px; display:inline-block; margin:10px 0 6px; }
+        .modal-meta  { font-size:12.5px; color:var(--text); margin-bottom:16px; }
+        .modal-warn  { font-size:12px; color:var(--red); background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.15); border-radius:8px; padding:10px 13px; margin-bottom:22px; display:flex; align-items:flex-start; gap:7px; line-height:1.5; }
+        .modal-footer { display:flex; gap:10px; justify-content:flex-end; }
+        .modal-cancel { padding:10px 20px; border-radius:9px; border:1.5px solid rgba(0,0,0,0.1); background:white; cursor:pointer; font-size:13px; font-weight:600; color:var(--muted); font-family:'DM Sans',sans-serif; transition:all 0.2s; }
+        .modal-cancel:hover { background:var(--surface); color:var(--text); }
+        .modal-delete { padding:10px 22px; border-radius:9px; border:none; background:var(--red); color:white; cursor:pointer; font-size:13px; font-weight:700; font-family:'Syne',sans-serif; transition:all 0.2s; display:flex; align-items:center; gap:7px; }
+        .modal-delete svg { width:14px; height:14px; }
+        .modal-delete:hover { background:#dc2626; box-shadow:0 4px 14px rgba(239,68,68,0.35); }
+        .refresh-btn { background:rgba(0,180,166,0.1); color:var(--teal); border:1px solid rgba(0,180,166,0.2); padding:7px 14px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; transition:all 0.2s; font-family:'DM Sans',sans-serif; display:flex; align-items:center; gap:6px; }
+        .refresh-btn:hover { background:var(--teal); color:white; }
+        .refresh-btn svg { width:13px; height:13px; }
+
+        /* Emergency form */
+        .emg-form { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+        .fg { display:flex; flex-direction:column; gap:6px; }
+        .fg.full { grid-column:span 2; }
+        .fg label { font-size:12px; font-weight:700; color:var(--text); }
+        .fi, .fs, .fta { padding:10px 14px; border:1.5px solid rgba(0,0,0,0.1); border-radius:9px; font-size:13px; font-family:'DM Sans',sans-serif; transition:border-color 0.2s, box-shadow 0.2s; background:white; color:var(--text); }
+        .fi:focus, .fs:focus, .fta:focus { outline:none; border-color:var(--red); box-shadow:0 0 0 3px rgba(239,68,68,0.1); }
+        .fta { resize:vertical; min-height:78px; }
+        #slot-warning { display:none; grid-column:span 2; background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.2); border-left:3px solid var(--red); border-radius:9px; padding:12px 16px; font-size:12.5px; color:var(--red); line-height:1.5; }
+        .emg-submit { background:var(--red); color:white; border:none; padding:12px; width:20%; border-radius:9px; font-weight:700; cursor:pointer; font-size:13px; font-family:'Syne',sans-serif; transition:all 0.2s; letter-spacing:0.01em; }
+        .emg-submit:hover { background:#dc2626; box-shadow:0 4px 16px rgba(239,68,68,0.3); }
+
+        .ov-msg { font-size:12px; color:var(--red); font-style:italic; opacity:0.85; }
+        .empty-msg { text-align:center; color:var(--muted); padding:28px; font-size:13px; }
+
+        /* Pagination */
+        .pagination {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 4px 4px; flex-wrap: wrap; gap: 10px;
+        }
+        .pagination-info { font-size: 12px; color: var(--muted); font-weight: 500; }
+        .pagination-info strong { color: var(--text); }
+        .pagination-btns { display: flex; gap: 5px; align-items: center; }
+        .pg-btn {
+            min-width: 34px; height: 34px; padding: 0 10px;
+            border: 1.5px solid rgba(0,0,0,0.1); border-radius: 8px;
+            background: white; font-size: 12px; font-weight: 700;
+            color: var(--muted); cursor: pointer; transition: all 0.2s;
+            font-family: 'DM Sans', sans-serif; display: flex; align-items: center; justify-content: center;
+        }
+        .pg-btn:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); background: rgba(0,180,166,0.05); }
+        .pg-btn.active { background: var(--teal); color: white; border-color: var(--teal); }
+        .pg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .pg-dots { font-size: 13px; color: var(--muted); padding: 0 4px; line-height: 34px; }
+
+        /* Toast */
+        #toast { position:fixed; bottom:30px; right:30px; background:var(--navy); color:white; padding:14px 20px; border-radius:10px; font-size:13px; font-weight:500; box-shadow:0 8px 30px rgba(11,30,61,0.25); transform:translateY(80px); opacity:0; transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1); z-index:9999; max-width:380px; }
+        #toast.show { transform:translateY(0); opacity:1; }
+        #toast.toast-emg { background:var(--red); }
+        #toast.toast-ok  { background:var(--green); }
+        #toast.toast-del { background:#7f1d1d; }
+
+        footer { text-align:center; padding:16px 40px; font-size:12px; color:var(--muted); border-top:1px solid rgba(0,0,0,0.06); background:var(--card); }
+        footer span { color:var(--teal); font-weight:500; }
+        ::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:rgba(0,180,166,0.3); border-radius:10px; }
+
+        /*  Responsive  */
+
+        /* Hamburger button (hidden on desktop) */
+        .hamburger {
+            display: none; background: none; border: none; cursor: pointer;
+            padding: 8px; color: rgba(255,255,255,0.7); flex-shrink: 0;
+        }
+        .hamburger svg { width: 22px; height: 22px; }
+
+        /* Sidebar overlay for mobile */
+        .sidebar-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(11,30,61,0.5); z-index: 99;
+        }
+        .sidebar-overlay.open { display: block; }
+
+        @media (max-width: 1100px) {
+            .topbar { padding: 0 24px; }
+            .content { padding: 24px; }
+            .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 900px) {
+            .topbar { padding: 0 16px; }
+            .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+            .emg-form { grid-template-columns: 1fr; }
+            .fg.full { grid-column: span 1; }
+            #slot-warning { grid-column: span 1; }
+            .content { padding: 20px 16px; }
+        }
+
+        @media (max-width: 768px) {
+            /* Sidebar: slide-in drawer on mobile */
+            .sidebar {
+                position: fixed; left: -72px; top: 0; bottom: 0;
+                width: 220px; padding: 20px 16px;
+                align-items: flex-start; gap: 4px;
+                transition: left 0.28s ease; z-index: 100;
+            }
+            .sidebar.open { left: 0; }
+            .sidebar-logo { width: 38px; height: 38px; font-size: 1.1rem; margin-bottom: 20px; }
+            .sidebar-icon {
+                width: 100%; border-radius: 10px; justify-content: flex-start;
+                padding: 0 14px; height: 46px; gap: 12px; font-size: 13px;
+                color: rgba(255,255,255,0.6);
+            }
+            .sidebar-icon::after { content: attr(title); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; }
+            .sidebar-icon.active::before { top: 50%; transform: translateY(-50%); height: 22px; }
+            .sidebar-bottom { width: 100%; }
+
+            /* Main: no left margin on mobile */
+            .main { margin-left: 0; }
+
+            /* Topbar */
+            .topbar { height: 60px; }
+            .hamburger { display: flex; }
+            .page-title { font-size: 16px; }
+            .breadcrumb { font-size: 11px; }
+            .topbar-right { gap: 8px; }
+            .emg-pill, .status-pill { display: none; }
+            .nav-link { font-size: 11px; padding: 5px 10px; }
+
+            /* KPI */
+            .kpi-strip { grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+            .kpi-val { font-size: 20px; }
+
+            /* Panels */
+            .panel { padding: 18px; }
+            .panel-hdr { flex-wrap: wrap; gap: 8px; }
+            .panel-title { font-size: 13px; }
+
+            /* Emergency form */
+            .emg-form { grid-template-columns: 1fr; gap: 12px; }
+            .fg.full { grid-column: span 1; }
+            #slot-warning { grid-column: span 1; }
+
+            /* Table */
+            .table-wrap { overflow-x: auto; }
+            table { min-width: 700px; }
+
+            /* Filter bar: horizontal scroll */
+            .filter-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+            .filter-btn { white-space: nowrap; flex-shrink: 0; }
+
+            footer { padding: 14px 16px; }
+        }
+
+        @media (max-width: 480px) {
+            .topbar { padding: 0 12px; height: 56px; }
+            .page-title { font-size: 14px; }
+            .avatar { display: none; }
+            .kpi-strip { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .kpi-card { padding: 12px 14px; gap: 10px; }
+            .kpi-icon { width: 36px; height: 36px; border-radius: 10px; }
+            .kpi-icon svg { width: 18px; height: 18px; }
+            .kpi-val { font-size: 18px; }
+            .kpi-label { font-size: 10px; }
+            .content { padding: 12px; }
+            .panel { padding: 14px; border-radius: 12px; }
+            .emg-submit { font-size: 12px; }
+            td, th { padding: 9px 10px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"></div>
+    <a href="/admin" style="text-decoration:none">
+        <div class="sidebar-icon active" title="Admin Dashboard">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+    </a>
+
+    <div class="sidebar-bottom">
+        <div class="avatar">AD</div>
+    </div>
+</aside>
+
+<div class="main">
+    <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <div>
+                <div class="breadcrumb">Home / <span>Admin Dashboard</span></div>
+                <div class="page-title">Appointment Management</div>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <div class="emg-pill"><div class="emg-dot"></div> Emergency Override Active</div>
+            <div class="status-pill"><div class="status-dot"></div> Systems Operational</div>
+            
+            <div class="avatar" style="width:36px;height:36px;font-size:12px;">AD</div>
+            <button class="nav-link" onclick="logoutAdmin()">Sign Out</button>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <div class="kpi-strip">
+            <div class="kpi-card">
+                <div class="kpi-icon teal">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </div>
+                <div><div class="kpi-val" id="stat-total">0</div><div class="kpi-label">Total Appointments</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon amber">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <div><div class="kpi-val" id="stat-pending">0</div><div class="kpi-label">Pending</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon green">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div><div class="kpi-val" id="stat-approved">0</div><div class="kpi-label">Approved</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon grey">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                </div>
+                <div><div class="kpi-val" id="stat-rejected">0</div><div class="kpi-label">Rejected</div></div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon red">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg>
+                </div>
+                <div><div class="kpi-val" id="stat-emg">0</div><div class="kpi-label">Emergency Overrides</div></div>
+            </div>
+        </div>
+
+        <div class="panel emg-panel">
+            <div class="panel-hdr">
+                <div class="panel-title"><div class="pdot r"></div> Emergency Booking Override — Conflict Resolution</div>
+                <span style="font-size:11px;color:var(--red);font-weight:600;opacity:0.8;">Overrides existing slot for a critical emergency</span>
+            </div>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:20px;line-height:1.6;">If the selected slot is already taken, the existing appointment is marked <strong style="color:var(--red)">Emergency Override</strong>, the patient is <strong>auto-rescheduled</strong> to the next free slot, and both patients receive an <strong>email notification</strong> automatically.</p>
+            <div class="emg-form">
+                <div class="fg"><label> Emergency Patient Name</label><input type="text" id="emg-patient" class="fi" placeholder="e.g. Rajesh Kumar"></div>
+                <div class="fg">
+                    <label> Doctor</label>
+                    <select id="emg-doctor" class="fs">
+                        <option value="">— Select Doctor —</option>
+                    </select>
+                </div>
+                <div class="fg"><label> Date</label><input type="date" id="emg-date" class="fi" onchange="checkSlot()"></div>
+                <div class="fg">
+                    <label>⏰ Time Slot</label>
+                    <select id="emg-time" class="fs" onchange="checkSlot()">
+                        <option value="">— Select Time —</option>
+                        <option>09:00 AM</option><option>10:00 AM</option><option>11:00 AM</option>
+                        <option>12:00 PM</option><option>01:00 PM</option><option>02:00 PM</option>
+                        <option>03:00 PM</option><option>04:00 PM</option><option>05:00 PM</option>
+                    </select>
+                </div>
+                <div id="slot-warning"> <strong>Slot Conflict Detected:</strong> <span id="conflict-detail"></span> This will be marked as <em>Emergency Override</em>. The displaced patient will be <strong>auto-rescheduled</strong> and notified by email.</div>
+                <div class="fg full"><label> Message to Overridden Patient</label><textarea id="emg-message" class="fta">Your appointment has been overridden due to a medical emergency. We apologize for the inconvenience.</textarea></div>
+                <div class="fg full">
+                    <button class="emg-submit" onclick="submitEmergency()"> Submit Emergency Override</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-hdr">
+                <div class="panel-title"><div class="pdot"></div>All Appointment Requests</div>
+                <button class="refresh-btn" onclick="fetchAppointments()">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+                    Refresh
+                </button>
+            </div>
+            <div class="filter-bar">
+                <button class="filter-btn active"    onclick="setFilter('All',this)">All</button>
+                <button class="filter-btn"           onclick="setFilter('Pending',this)">⏳ Pending</button>
+                <button class="filter-btn"           onclick="setFilter('Approved',this)"> Approved</button>
+                <button class="filter-btn"           onclick="setFilter('Rejected',this)"> Rejected</button>
+                <button class="filter-btn"           onclick="setFilter('Emergency_Override',this)"> Overridden</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Booking ID</th><th>Type</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th><th>Notice</th><th>Actions</th></tr></thead>
+                    <tbody id="admin-table-body"><tr><td colspan="9" class="empty-msg">Loading...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+
+    </div>
+    <footer>&copy; 2025 <span>MediCare Hub</span> · Appointment Management · All rights reserved</footer>
+</div>
+
+<div id="delete-modal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+        </div>
+        <div class="modal-title">Delete Appointment Record</div>
+        <div class="modal-body">You are about to permanently remove this appointment from the database:</div>
+        <div class="modal-id" id="del-id">—</div>
+        <div class="modal-meta">
+            Patient: <strong id="del-patient">—</strong> &nbsp;·&nbsp;
+            Doctor: <strong id="del-doctor">—</strong> &nbsp;·&nbsp;
+            Date: <strong id="del-date">—</strong>
+        </div>
+        <div class="modal-warn">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16" height="16" style="flex-shrink:0;margin-top:2px"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg>
+            This action is <strong>irreversible</strong>. The record will be permanently deleted from the MySQL database and cannot be recovered.
+        </div>
+        <div class="modal-footer">
+            <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+            <button class="modal-delete" onclick="executeDelete()">
+                <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                Delete Permanently
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    let allData = []; let activeFilter = 'All'; let currentPage = 1;
+    const PAGE_SIZE = 10;
+    let allDoctors = [];
+    document.getElementById('emg-date').min = new Date().toISOString().split('T')[0];
+
+    async function fetchAppointments() {
+        const r = await fetch('/api/appointments'); allData = await r.json(); updateStats(); renderTable();
+    }
+    function updateStats() {
+        const c=s=>allData.filter(a=>a.status===s).length;
+        document.getElementById('stat-total').innerText=allData.length;
+        document.getElementById('stat-pending').innerText=c('Pending');
+        document.getElementById('stat-approved').innerText=c('Approved');
+        document.getElementById('stat-rejected').innerText=c('Rejected');
+        document.getElementById('stat-emg').innerText=c('Emergency_Override');
+    }
+    function renderTable() {
+        const filtered = activeFilter==='All' ? allData : allData.filter(a=>a.status===activeFilter);
+        const tbody = document.getElementById('admin-table-body');
+        if (!filtered.length) {
+            tbody.innerHTML=`<tr><td colspan="9" class="empty-msg">No ${activeFilter==='All'?'':activeFilter} appointments found.</td></tr>`;
+            document.getElementById('pagination').innerHTML='';
+            return;
+        }
+        const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+        if (currentPage > totalPages) currentPage = totalPages;
+        const start = (currentPage - 1) * PAGE_SIZE;
+        const page  = filtered.slice(start, start + PAGE_SIZE);
+
+        tbody.innerHTML='';
+        page.forEach(a=>{
+            const isEmg=a.appointment_type==='Emergency', isOver=a.status==='Emergency_Override';
+            const notice=isOver&&a.override_message
+                ?`<span class="ov-msg" title="${a.override_message}"> ${a.override_message.substring(0,35)}${a.override_message.length>35?'…':''}${a.rescheduled_time?`<br><span style="color:var(--green);font-style:normal;font-weight:700;">↪ Rescheduled → ${a.rescheduled_time}</span>`:''}</span>`
+                :'<span style="color:#ccc">—</span>';
+            const actions=a.status==='Pending'
+                ?`<button class="abtn ok" onclick="updateStatus('${a.id}','Approved')"> Approve</button><button class="abtn ng" onclick="updateStatus('${a.id}','Rejected')"> Reject</button><button class="abtn del" onclick="confirmDelete('${a.id}','${a.patient_name}','${a.doctor_name}','${a.appointment_date}')"></button>`
+                :`<span style="font-size:11px;color:var(--muted)">${a.status}</span><button class="abtn del" style="margin-left:8px" onclick="confirmDelete('${a.id}','${a.patient_name}','${a.doctor_name}','${a.appointment_date}')"></button>`;
+            tbody.innerHTML+=`<tr class="${isEmg||isOver?'emg-row':''}"><td><span class="bid ${isEmg?'r':''}">${a.id}</span></td><td><span class="tbadge ${a.appointment_type}">${a.appointment_type}</span></td><td>${a.patient_name}</td><td>${a.doctor_name}</td><td>${a.appointment_date}</td><td>${a.appointment_time}</td><td><span class="badge badge-${a.status}">${a.status.replace('_',' ')}</span></td><td>${notice}</td><td>${actions}</td></tr>`;
+        });
+
+        renderPagination(filtered.length, totalPages);
+    }
+
+    function renderPagination(total, totalPages) {
+        const pg = document.getElementById('pagination');
+        if (totalPages <= 1) { pg.innerHTML = ''; return; }
+
+        const start = (currentPage - 1) * PAGE_SIZE + 1;
+        const end   = Math.min(currentPage * PAGE_SIZE, total);
+
+        // Build page number buttons with ellipsis
+        let pages = [];
+        if (totalPages <= 7) {
+            pages = Array.from({length: totalPages}, (_,i) => i+1);
+        } else {
+            pages = [1];
+            if (currentPage > 3) pages.push('…');
+            for (let i = Math.max(2, currentPage-1); i <= Math.min(totalPages-1, currentPage+1); i++) pages.push(i);
+            if (currentPage < totalPages - 2) pages.push('…');
+            pages.push(totalPages);
+        }
+
+        const btnHTML = pages.map(p =>
+            p === '…'
+                ? `<span class="pg-dots">…</span>`
+                : `<button class="pg-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`
+        ).join('');
+
+        pg.innerHTML = `
+            <span class="pagination-info">Showing <strong>${start}–${end}</strong> of <strong>${total}</strong> records</span>
+            <div class="pagination-btns">
+                <button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹</button>
+                ${btnHTML}
+                <button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>›</button>
+            </div>`;
+    }
+
+    function goPage(p) {
+        currentPage = p;
+        renderTable();
+        document.querySelector('.panel:last-of-type').scrollIntoView({behavior:'smooth', block:'start'});
+    }    
+    function setFilter(f,btn) {
+        activeFilter=f; currentPage=1;
+        document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active','emg-active'));
+        btn.classList.add(f==='Emergency_Override'?'emg-active':'active'); renderTable();
+    }
+    async function updateStatus(id,status) {
+        await fetch('/api/update_status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,status})});
+        showToast(`Appointment ${id} → ${status}`,status==='Approved'?'ok':''); fetchAppointments();
+    }
+    async function checkSlot() {
+        const doctor=document.getElementById('emg-doctor').value, date=document.getElementById('emg-date').value, time=document.getElementById('emg-time').value, warn=document.getElementById('slot-warning');
+        if (!doctor||!date||!time){warn.style.display='none';return;}
+        const r=await fetch(`/api/booked_slots?doctor=${encodeURIComponent(doctor)}&date=${date}`);
+        const data=await r.json();
+        if (data.booked&&data.booked.includes(time)) {
+            const ex=allData.find(a=>a.doctor_name===doctor&&a.appointment_date===date&&a.appointment_time===time&&!['Cancelled','Rejected','Emergency_Override'].includes(a.status));
+            document.getElementById('conflict-detail').innerText=ex?`Patient "${ex.patient_name}" has a ${ex.status} booking here. `:'This slot is already booked. ';
+            warn.style.display='block';
+        } else { warn.style.display='none'; }
+    }
+    async function submitEmergency() {
+        const patient=document.getElementById('emg-patient').value.trim(),
+              doctor=document.getElementById('emg-doctor').value,
+              date=document.getElementById('emg-date').value,
+              time=document.getElementById('emg-time').value,
+              msg=document.getElementById('emg-message').value.trim();
+        if (!patient||!doctor||!date||!time){showToast(' Please fill all required fields.','');return;}
+        const r=await fetch('/api/emergency_override',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({patient_name:patient,doctor,date,time,override_message:msg})});
+        const data=await r.json();
+        if (data.emergency_booking_id) {
+            let toastMsg = ` Emergency booked: ${data.emergency_booking_id}`;
+            if (data.overridden_patient) toastMsg += ` | Overrode: ${data.overridden_appointment}`;
+            if (data.rescheduled_to) toastMsg += ` | Auto-rescheduled to ${data.rescheduled_to}`;
+            if (data.email_results?.displaced_email) toastMsg += ` |  Email sent`;
+            showToast(toastMsg, 'emg');
+            ['emg-patient','emg-doctor','emg-date','emg-time'].forEach(id=>document.getElementById(id).value='');
+            document.getElementById('slot-warning').style.display='none'; fetchAppointments();
+        } else { showToast(' Emergency booking failed.',''); }
+    }
+    function showToast(msg,type='') {
+        const t=document.getElementById('toast'); t.textContent=msg; t.className='show'+(type?` toast-${type}`:'');
+        setTimeout(()=>{t.className='';},4200);
+    }
+
+    //  Delete Helpers 
+    let pendingDeleteId = null;
+
+    function confirmDelete(id, patient, doctor, date) {
+        pendingDeleteId = id;
+        document.getElementById('del-id').innerText      = id;
+        document.getElementById('del-patient').innerText = patient;
+        document.getElementById('del-doctor').innerText  = doctor;
+        document.getElementById('del-date').innerText    = date;
+        document.getElementById('delete-modal').classList.add('open');
+    }
+
+    function closeModal() {
+        document.getElementById('delete-modal').classList.remove('open');
+        pendingDeleteId = null;
+    }
+
+    async function executeDelete() {
+        if (!pendingDeleteId) return;
+        const id = pendingDeleteId;
+        closeModal();
+        const r = await fetch(`/api/appointments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (r.ok) {
+            showToast(` Appointment ${id} deleted from database.`, 'del');
+            fetchAppointments();
+        } else {
+            showToast(' Delete failed. Please try again.', '');
+        }
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('delete-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+    document.getElementById('emg-doctor').addEventListener('change', checkSlot);
+
+    async function loadDoctors() {
+        const sel = document.getElementById('emg-doctor');
+        sel.innerHTML = '<option value="">— Select Doctor —</option>';
+        try {
+            const r = await fetch('/api/doctors');
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            allDoctors = await r.json();
+            if (!allDoctors.length) {
+                sel.innerHTML = '<option value=""> No doctors found in DB</option>';
+                return;
+            }
+            allDoctors.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.name;
+                opt.textContent = `${d.name} (${d.specialization})`;
+                sel.appendChild(opt);
+            });
+        } catch (e) {
+            sel.innerHTML = '<option value=""> Failed: ' + e.message + '</option>';
+            console.error('[loadDoctors]', e);
+        }
+    }
+
+    // Initialize Page
+    loadDoctors();
+    fetchAppointments();
+    setInterval(fetchAppointments, 30000);
+
+    async function logoutAdmin() {
+        await fetch("/logout", { method: "POST" });
+        window.location.href = "/login";
+    }
+
+    //  Mobile Sidebar 
+    function toggleSidebar() {
+        document.getElementById('sidebar').classList.toggle('open');
+        document.getElementById('sidebar-overlay').classList.toggle('open');
+    }
+    function closeSidebar() {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('sidebar-overlay').classList.remove('open');
+    }
+</script>
+</body>
+</html>
