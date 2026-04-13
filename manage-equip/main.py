@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form, Depends, Request, HTTPException, Body
+from fastapi import FastAPI, Form, Depends, Request, HTTPException, Body, APIRouter
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session, joinedload
@@ -11,19 +11,17 @@ import uvicorn
 from database import engine, Base, get_db, SessionLocal
 from models import User, Equipment, Location, Booking, BookingEquipment, BookingLocation, sync_db_schema
 from email_utils import send_email, get_confirmation_template, get_status_template
-
 from starlette.middleware.sessions import SessionMiddleware
 from passlib.context import CryptContext
-import passlib.handlers.bcrypt as bcrypt
 import webbrowser
 import os
 import sys
-from fastapi.templating import Jinja2Templates
 
 
+# =====================================
+# APP & MIDDLEWARE SETUP
+# =====================================
 app = FastAPI()
-
-
 app.add_middleware(SessionMiddleware, secret_key="SUPER_SECRET_KEY_FOR_SESSIONS")
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -31,20 +29,23 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 Base.metadata.create_all(bind=engine)
 sync_db_schema()
 
-templates = Jinja2Templates(directory="templates")
 
+# =====================================
+# TEMPLATE PATH RESOLVER
+# =====================================
 def resource_path(relative_path):
     try:
-        base_path = sys._MEIPASS  # for EXE
+        base_path = sys._MEIPASS
     except Exception:
         base_path = os.path.abspath(".")
-
     return os.path.join(base_path, relative_path)
+
 
 templates = Jinja2Templates(directory=resource_path("templates"))
 
+
 # =====================================
-# AUTH UTILS
+# SHARED UTILS
 # =====================================
 def get_current_user(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
@@ -53,35 +54,40 @@ def get_current_user(request: Request, db: Session = Depends(get_db)):
     return db.query(User).filter(User.id == user_id).first()
 
 
-# =====================================
-# HELPER: RESOLVE DOCTOR FOR EMAIL
-# =====================================
+def time_ago(dt):
+    if not dt:
+        return "Just now"
+    diff = (datetime.now() - dt).total_seconds()
+    if diff < 60:
+        return "Just now"
+    if diff < 3600:
+        return f"{int(diff // 60)}m ago"
+    if diff < 86400:
+        return f"{int(diff // 3600)}h ago"
+    return f"{int(diff // 86400)}d ago"
+
+
 def resolve_doctor_for_email(db: Session, booking_user_id: int, doctor_name: str):
     """
     Returns the correct User to send email to.
-    - If booking was made by a Doctor → return that user directly.
-    - If booking was made by an Admin (on behalf of doctor) → find doctor by full name or username.
+    - If booking was made by a Doctor -> return that user directly.
+    - If booking was made by an Admin (on behalf of doctor) -> find doctor by full name or username.
     """
     user = db.query(User).filter(User.id == booking_user_id).first()
-
     if user and user.role == "Admin":
-        # Admin booked on behalf — find doctor by "First Last" name
         doctor_user = db.query(User).filter(
             func.lower(func.concat(User.first_name, " ", User.last_name)) == doctor_name.lower().strip()
         ).first()
-        # Fallback: try username match
         if not doctor_user:
             doctor_user = db.query(User).filter(
                 func.lower(User.username) == doctor_name.lower().strip()
             ).first()
         return doctor_user
-
-    # Doctor booked themselves
     return user
 
 
 # =====================================
-# AUTO STATUS UPDATE (BACKGROUND JOB)
+# BACKGROUND JOB: AUTO STATUS UPDATE
 # =====================================
 def update_equipment_status():
     db = SessionLocal()
@@ -141,9 +147,20 @@ scheduler.start()
 
 
 # =====================================
+# ROUTERS
+# =====================================
+auth_router        = APIRouter(tags=["Auth"])
+admin_router       = APIRouter(tags=["Admin"])
+equipment_router   = APIRouter(tags=["Equipment"])
+bookings_router    = APIRouter(tags=["Bookings"])
+maintenance_router = APIRouter(tags=["Maintenance"])
+doctor_router      = APIRouter(tags=["Doctor"])
+
+
+# =====================================
 # AUTH ROUTES
 # =====================================
-@app.get("/", response_class=HTMLResponse)
+@auth_router.get("/", response_class=HTMLResponse)
 def login_page(request: Request):
     user_id = request.session.get("user_id")
     role = request.session.get("role")
@@ -155,7 +172,7 @@ def login_page(request: Request):
     return templates.TemplateResponse("login-page.html", {"request": request})
 
 
-@app.post("/doctor-register")
+@auth_router.post("/doctor-register")
 def doctor_register(
     first_name: str = Form(...),
     last_name: str = Form(...),
@@ -188,7 +205,7 @@ def doctor_register(
     return JSONResponse(content={"message": "Registration successful"})
 
 
-@app.post("/doctor-login")
+@auth_router.post("/doctor-login")
 def doctor_login(
     request: Request,
     username: str = Form(...),
@@ -207,16 +224,16 @@ def doctor_login(
     return JSONResponse(content={"message": "Login successful", "redirect": url})
 
 
-@app.get("/logout")
+@auth_router.get("/logout")
 def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/", status_code=303)
 
 
 # =====================================
-# ADMIN DASHBOARD
+# ADMIN ROUTES
 # =====================================
-@app.get("/admin-dashboard", response_class=HTMLResponse)
+@admin_router.get("/admin-dashboard", response_class=HTMLResponse)
 def admin_dashboard(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     role = request.session.get("role")
@@ -256,15 +273,6 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db)):
     ).order_by(Booking.created_at.desc()).limit(5).all()
 
     activities = []
-
-    def time_ago(dt):
-        if not dt: return "Just now"
-        diff = (datetime.now() - dt).total_seconds()
-        if diff < 60: return "Just now"
-        if diff < 3600: return f"{int(diff//60)}m ago"
-        if diff < 86400: return f"{int(diff//3600)}h ago"
-        return f"{int(diff//86400)}d ago"
-
     for b in recent_bookings:
         eq_names = ", ".join([f"{e.equipment.name} ({e.equipment.brand or 'No Brand'})" for e in b.equipments]) if b.equipments else "Equipment"
         activities.append({
@@ -287,10 +295,105 @@ def admin_dashboard(request: Request, db: Session = Depends(get_db)):
     })
 
 
+@admin_router.get("/api/admin/pending-requests")
+def get_pending_requests(db: Session = Depends(get_db)):
+    requests = (
+        db.query(Booking)
+        .options(joinedload(Booking.equipments).joinedload(BookingEquipment.equipment))
+        .filter(Booking.status == "Requested")
+        .order_by(Booking.created_at.desc())
+        .all()
+    )
+
+    result = []
+    for r in requests:
+        eq_names = ", ".join([e.equipment.name for e in r.equipments])
+        result.append({
+            "id": r.id,
+            "doctor_name": r.doctor_name,
+            "purpose": r.purpose,
+            "priority": r.priority,
+            "equipment": eq_names,
+            "date": r.booking_date.strftime("%Y-%m-%d") if r.booking_date else "",
+            "time": f"{r.start_time.strftime('%H:%M')} - {r.end_time.strftime('%H:%M')}",
+            "created_at": r.created_at.strftime("%Y-%m-%d %H:%M") if r.created_at else ""
+        })
+    return result
+
+
+@admin_router.post("/api/admin/approve-booking/{booking_id}")
+def approve_booking(booking_id: int, db: Session = Depends(get_db)):
+    booking = db.query(Booking).options(
+        joinedload(Booking.equipments).joinedload(BookingEquipment.equipment)
+    ).filter(Booking.id == booking_id).first()
+
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    now = datetime.now()
+    if now < booking.start_time:
+        booking.status = "Pending"
+    elif booking.start_time <= now <= booking.end_time:
+        booking.status = "Active"
+    else:
+        booking.status = "Completed"
+
+    db.commit()
+
+    try:
+        doctor_user = resolve_doctor_for_email(db, booking.user_id, booking.doctor_name)
+        if doctor_user and doctor_user.email:
+            eq_names = ", ".join([e.equipment.name for e in booking.equipments])
+            html = get_status_template(
+                doctor_name=f"{doctor_user.first_name} {doctor_user.last_name}",
+                status="Approved",
+                equipment_name=eq_names,
+                date=str(booking.booking_date)
+            )
+            send_email(doctor_user.email, "Booking Approved – MedicareHub", html)
+        else:
+            print(f"[EMAIL] Could not resolve doctor for booking {booking_id}")
+    except Exception as email_err:
+        print(f"[EMAIL] Failed to send approval email: {email_err}")
+
+    return {"message": "Booking approved", "status": booking.status}
+
+
+@admin_router.post("/api/admin/reject-booking/{booking_id}")
+def reject_booking(booking_id: int, db: Session = Depends(get_db)):
+    booking = db.query(Booking).options(
+        joinedload(Booking.equipments).joinedload(BookingEquipment.equipment)
+    ).filter(Booking.id == booking_id).first()
+
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    booking.status = "Rejected"
+    db.commit()
+
+    try:
+        doctor_user = resolve_doctor_for_email(db, booking.user_id, booking.doctor_name)
+        if doctor_user and doctor_user.email:
+            eq_names = ", ".join([e.equipment.name for e in booking.equipments])
+            html = get_status_template(
+                doctor_name=f"{doctor_user.first_name} {doctor_user.last_name}",
+                status="Rejected",
+                equipment_name=eq_names,
+                date=str(booking.booking_date)
+            )
+            send_email(doctor_user.email, "Booking Rejected – MedicareHub", html)
+        else:
+            print(f"[EMAIL] Could not resolve doctor for booking {booking_id}")
+    except Exception as email_err:
+        print(f"[EMAIL] Failed to send rejection email: {email_err}")
+
+    return {"message": "Booking rejected"}
+
+
 # =====================================
-# ADD EQUIPMENT PAGE
+# EQUIPMENT ROUTES
 # =====================================
-@app.get("/add-equip-page", response_class=HTMLResponse)
+@equipment_router.get("/add-equip-page", response_class=HTMLResponse)
 def add_equip_page(request: Request):
     user_id = request.session.get("user_id")
     role = request.session.get("role")
@@ -304,10 +407,7 @@ def add_equip_page(request: Request):
     })
 
 
-# =====================================
-# VIEW / UPDATE / DELETE PAGE
-# =====================================
-@app.get("/update-delete-page", response_class=HTMLResponse)
+@equipment_router.get("/update-delete-page", response_class=HTMLResponse)
 def update_delete_page(request: Request, page: int = 1, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     role = request.session.get("role")
@@ -354,10 +454,7 @@ def update_delete_page(request: Request, page: int = 1, db: Session = Depends(ge
     })
 
 
-# =====================================
-# ADD EQUIPMENT
-# =====================================
-@app.post("/add-equipment")
+@equipment_router.post("/add-equipment")
 def add_equipment(
     name: str = Form(...),
     category: str = Form(...),
@@ -396,10 +493,7 @@ def add_equipment(
     return RedirectResponse(url="/update-delete-page?added=success", status_code=303)
 
 
-# =====================================
-# EDIT PAGE
-# =====================================
-@app.get("/edit/{equipment_id}", response_class=HTMLResponse)
+@equipment_router.get("/edit/{equipment_id}", response_class=HTMLResponse)
 def edit_equipment(equipment_id: int, request: Request, db: Session = Depends(get_db)):
     equipment = db.query(Equipment).options(
         joinedload(Equipment.location),
@@ -418,10 +512,7 @@ def edit_equipment(equipment_id: int, request: Request, db: Session = Depends(ge
     })
 
 
-# =====================================
-# UPDATE EQUIPMENT
-# =====================================
-@app.post("/update/{equipment_id}")
+@equipment_router.post("/update/{equipment_id}")
 def update_equipment(
     equipment_id: int,
     name: str = Form(...),
@@ -461,10 +552,7 @@ def update_equipment(
     return RedirectResponse(url="/update-delete-page?updated=success", status_code=303)
 
 
-# =====================================
-# DELETE EQUIPMENT
-# =====================================
-@app.get("/delete/{equipment_id}")
+@equipment_router.get("/delete/{equipment_id}")
 def delete_equipment(equipment_id: int, db: Session = Depends(get_db)):
     equipment = db.query(Equipment).filter(Equipment.id == equipment_id).first()
     if not equipment:
@@ -478,378 +566,7 @@ def delete_equipment(equipment_id: int, db: Session = Depends(get_db)):
     return RedirectResponse(url="/update-delete-page?deleted=success", status_code=303)
 
 
-# =====================================
-# EQUIPMENT BOOKING PAGE
-# =====================================
-@app.get("/equipment-booking-page", response_class=HTMLResponse)
-def equipment_booking_page(request: Request, db: Session = Depends(get_db)):
-    all_eq = db.query(Equipment).options(joinedload(Equipment.location)).all()
-    equipments = [
-        e for e in all_eq
-        if e.status != "Under Maintenance" and (e.current_usage_hours or 0) < (e.usage_hours or 1)
-    ]
-    return templates.TemplateResponse("booking-page.html", {
-        "request": request,
-        "username": request.session.get("username"),
-        "role": request.session.get("role"),
-        "equipments": equipments
-    })
-
-
-# =====================================
-# MAINTENANCE PAGE
-# =====================================
-@app.get("/maintenance-page", response_class=HTMLResponse)
-def maintenance_page(request: Request, db: Session = Depends(get_db)):
-    maintenance_equipment = (
-        db.query(Equipment)
-        .filter(Equipment.status == "Under Maintenance")
-        .options(joinedload(Equipment.location))
-        .all()
-    )
-    return templates.TemplateResponse("maintenance.html", {
-        "request": request,
-        "username": request.session.get("username"),
-        "role": request.session.get("role"),
-        "equipments": maintenance_equipment
-    })
-
-
-# =====================================
-# BOOK EQUIPMENT
-# =====================================
-@app.post("/book-equipment")
-def book_equipment(
-    request: Request,
-    staff: str = Form(...),
-    purpose: str = Form(...),
-    priority: str = Form(...),
-    date_str: str = Form(..., alias="date"),
-    start_time: str = Form(...),
-    end_time: str = Form(...),
-    equipment_ids: str = Form(...),
-    equipment_locations: str = Form(None),
-    db: Session = Depends(get_db)
-):
-    user_id = request.session.get("user_id")
-    if not user_id:
-        return JSONResponse(status_code=401, content={"detail": "Authentication required", "success": False})
-
-    try:
-        now = datetime.now()
-        booking_date = datetime.strptime(date_str, "%Y-%m-%d").date()
-        start_dt = datetime.combine(booking_date, datetime.strptime(start_time, "%H:%M").time())
-        end_dt = datetime.combine(booking_date, datetime.strptime(end_time, "%H:%M").time())
-
-        if start_dt < now:
-            return JSONResponse(status_code=400, content={"detail": "Booking date and time must be in the future", "success": False})
-
-        if end_dt <= start_dt:
-            return JSONResponse(status_code=400, content={"detail": "End time cannot be before start time", "success": False})
-
-        ids = [int(i.strip()) for i in equipment_ids.split(",")]
-
-        # Validate all equipment
-        for eq_id in ids:
-            eq = db.query(Equipment).filter(Equipment.id == eq_id).first()
-            if not eq:
-                return JSONResponse(status_code=404, content={"detail": f"Equipment {eq_id} not found", "success": False})
-
-            if eq.status == "Under Maintenance" or (eq.current_usage_hours or 0) >= (eq.usage_hours or 1):
-                return JSONResponse(status_code=400, content={"detail": f"{eq.name} needs maintenance and cannot be booked", "success": False})
-
-            conflict = (
-                db.query(Booking)
-                .join(BookingEquipment)
-                .filter(
-                    BookingEquipment.equipment_id == eq_id,
-                    Booking.start_time < end_dt,
-                    Booking.end_time > start_dt
-                ).first()
-            )
-            if conflict:
-                return JSONResponse(status_code=400, content={"detail": f"Equipment {eq_id} already booked for this time", "success": False})
-
-        # Create booking
-        booking = Booking(
-            user_id=user_id,
-            doctor_name=staff,
-            purpose=purpose,
-            priority=priority,
-            booking_date=booking_date,
-            start_time=start_dt,
-            end_time=end_dt,
-            status="Requested",
-            created_at=datetime.now(),
-            notes=None
-        )
-        db.add(booking)
-        db.commit()
-        db.refresh(booking)
-
-        # Parse locations
-        loc_data = {}
-        if equipment_locations:
-            try:
-                loc_data = json.loads(equipment_locations)
-            except Exception:
-                pass
-
-        # Link equipment to booking
-        for eq_id in ids:
-            db.add(BookingEquipment(booking_id=booking.id, equipment_id=eq_id))
-
-            eq = db.query(Equipment).filter(Equipment.id == eq_id).first()
-            if eq and eq.is_portable:
-                loc_info = loc_data.get(str(eq_id))
-                if loc_info:
-                    floor_val = loc_info.get("floor")
-                    db.add(BookingLocation(
-                        booking_id=booking.id,
-                        equipment_id=eq_id,
-                        ward=loc_info.get("ward"),
-                        floor=int(floor_val) if floor_val else None,
-                        room_no=loc_info.get("room_no")
-                    ))
-
-            if eq:
-                duration_hours = (end_dt - start_dt).total_seconds() / 3600.0
-                eq.current_usage_hours = (eq.current_usage_hours or 0.0) + duration_hours
-
-        db.commit()
-
-        # =====================================
-        # SEND CONFIRMATION EMAIL TO DOCTOR
-        # =====================================
-        try:
-            eq_names = ", ".join([
-                db.query(Equipment).filter(Equipment.id == i).first().name
-                for i in ids
-            ])
-            doctor_user = resolve_doctor_for_email(db, user_id, staff)
-
-            if doctor_user and doctor_user.email:
-                html = get_confirmation_template(
-                    doctor_name=f"{doctor_user.first_name} {doctor_user.last_name}",
-                    equipment_name=eq_names,
-                    date=date_str,
-                    start_time=start_time,
-                    end_time=end_time
-                )
-                send_email(doctor_user.email, "Booking Request Received – MedicareHub", html)
-            else:
-                print(f"[EMAIL] Could not resolve doctor user for name: {staff}")
-        except Exception as email_err:
-            print(f"[EMAIL] Failed to send confirmation: {email_err}")
-
-        return JSONResponse(status_code=200, content={
-            "message": "Booking created successfully",
-            "success": True,
-            "booking_id": booking.id
-        })
-
-    except ValueError as ve:
-        return JSONResponse(status_code=400, content={"detail": f"Invalid date/time format: {str(ve)}", "success": False})
-    except Exception as e:
-        db.rollback()
-        print(f"Booking error: {str(e)}")
-        return JSONResponse(status_code=500, content={"detail": f"Server error: {str(e)}", "success": False})
-
-
-# =====================================
-# EQUIPMENT AVAILABILITY CHECK
-# =====================================
-@app.get("/equipment-availability/{equipment_id}")
-def equipment_availability(
-    equipment_id: int,
-    date: str,
-    start_time: str,
-    end_time: str,
-    db: Session = Depends(get_db)
-):
-    try:
-        start_dt = datetime.combine(
-            datetime.strptime(date, "%Y-%m-%d").date(),
-            datetime.strptime(start_time, "%H:%M").time()
-        )
-        end_dt = datetime.combine(
-            datetime.strptime(date, "%Y-%m-%d").date(),
-            datetime.strptime(end_time, "%H:%M").time()
-        )
-        conflict = (
-            db.query(Booking)
-            .join(BookingEquipment)
-            .filter(
-                BookingEquipment.equipment_id == equipment_id,
-                Booking.start_time < end_dt,
-                Booking.end_time > start_dt
-            ).first()
-        )
-        return {"available": conflict is None}
-    except Exception as e:
-        print(f"Availability check error: {str(e)}")
-        return {"available": False, "error": str(e)}
-
-
-# =====================================
-# MONITOR BOOKINGS PAGE
-# =====================================
-@app.get("/monitor-bookings-page", response_class=HTMLResponse)
-def monitor_bookings_page(request: Request, db: Session = Depends(get_db)):
-    bookings = (
-        db.query(Booking)
-        .options(joinedload(Booking.equipments))
-        .order_by(Booking.start_time.desc())
-        .all()
-    )
-    return templates.TemplateResponse("monitor-bookings.html", {
-        "request": request,
-        "bookings": bookings
-    })
-
-
-@app.get("/api/bookings-by-date")
-def get_bookings_by_date(date: str, db: Session = Depends(get_db)):
-    selected_date = datetime.strptime(date, "%Y-%m-%d").date()
-    bookings = (
-        db.query(Booking)
-        .options(
-            joinedload(Booking.equipments)
-            .joinedload(BookingEquipment.equipment)
-            .joinedload(Equipment.location)
-        )
-        .filter(Booking.booking_date == selected_date)
-        .all()
-    )
-
-    result = []
-    for booking in bookings:
-        for eq in booking.equipments:
-            equipment = eq.equipment
-            brand_str = f" ({equipment.brand})" if equipment.brand else ""
-            result.append({
-                "id": booking.id,
-                "equipment": f"{equipment.name}{brand_str}",
-                "ward": equipment.location.ward if equipment.location else "",
-                "location": f"Floor {equipment.location.floor}, Room {equipment.location.room_no}" if equipment.location else "",
-                "doctor": booking.doctor_name,
-                "date": booking.booking_date.strftime("%Y-%m-%d"),
-                "startTime": booking.start_time.strftime("%H:%M"),
-                "endTime": booking.end_time.strftime("%H:%M"),
-                "purpose": booking.purpose,
-                "status": booking.status
-            })
-    return result
-
-
-# =====================================
-# ADMIN BOOKING REQUESTS API
-# =====================================
-@app.get("/api/admin/pending-requests")
-def get_pending_requests(db: Session = Depends(get_db)):
-    requests = (
-        db.query(Booking)
-        .options(joinedload(Booking.equipments).joinedload(BookingEquipment.equipment))
-        .filter(Booking.status == "Requested")
-        .order_by(Booking.created_at.desc())
-        .all()
-    )
-
-    result = []
-    for r in requests:
-        eq_names = ", ".join([e.equipment.name for e in r.equipments])
-        result.append({
-            "id": r.id,
-            "doctor_name": r.doctor_name,
-            "purpose": r.purpose,
-            "priority": r.priority,
-            "equipment": eq_names,
-            "date": r.booking_date.strftime("%Y-%m-%d") if r.booking_date else "",
-            "time": f"{r.start_time.strftime('%H:%M')} - {r.end_time.strftime('%H:%M')}",
-            "created_at": r.created_at.strftime("%Y-%m-%d %H:%M") if r.created_at else ""
-        })
-    return result
-
-
-@app.post("/api/admin/approve-booking/{booking_id}")
-def approve_booking(booking_id: int, db: Session = Depends(get_db)):
-    booking = db.query(Booking).options(
-        joinedload(Booking.equipments).joinedload(BookingEquipment.equipment)
-    ).filter(Booking.id == booking_id).first()
-
-    if not booking:
-        raise HTTPException(status_code=404, detail="Booking not found")
-
-    now = datetime.now()
-    if now < booking.start_time:
-        booking.status = "Pending"
-    elif booking.start_time <= now <= booking.end_time:
-        booking.status = "Active"
-    else:
-        booking.status = "Completed"
-
-    db.commit()
-
-    # =====================================
-    # SEND APPROVAL EMAIL TO DOCTOR
-    # =====================================
-    try:
-        doctor_user = resolve_doctor_for_email(db, booking.user_id, booking.doctor_name)
-        if doctor_user and doctor_user.email:
-            eq_names = ", ".join([e.equipment.name for e in booking.equipments])
-            html = get_status_template(
-                doctor_name=f"{doctor_user.first_name} {doctor_user.last_name}",
-                status="Approved",
-                equipment_name=eq_names,
-                date=str(booking.booking_date)
-            )
-            send_email(doctor_user.email, "Booking Approved – MedicareHub", html)
-        else:
-            print(f"[EMAIL] Could not resolve doctor for booking {booking_id}")
-    except Exception as email_err:
-        print(f"[EMAIL] Failed to send approval email: {email_err}")
-
-    return {"message": "Booking approved", "status": booking.status}
-
-
-@app.post("/api/admin/reject-booking/{booking_id}")
-def reject_booking(booking_id: int, db: Session = Depends(get_db)):
-    booking = db.query(Booking).options(
-        joinedload(Booking.equipments).joinedload(BookingEquipment.equipment)
-    ).filter(Booking.id == booking_id).first()
-
-    if not booking:
-        raise HTTPException(status_code=404, detail="Booking not found")
-
-    booking.status = "Rejected"
-    db.commit()
-
-    # =====================================
-    # SEND REJECTION EMAIL TO DOCTOR
-    # =====================================
-    try:
-        doctor_user = resolve_doctor_for_email(db, booking.user_id, booking.doctor_name)
-        if doctor_user and doctor_user.email:
-            eq_names = ", ".join([e.equipment.name for e in booking.equipments])
-            html = get_status_template(
-                doctor_name=f"{doctor_user.first_name} {doctor_user.last_name}",
-                status="Rejected",
-                equipment_name=eq_names,
-                date=str(booking.booking_date)
-            )
-            send_email(doctor_user.email, "Booking Rejected – MedicareHub", html)
-        else:
-            print(f"[EMAIL] Could not resolve doctor for booking {booking_id}")
-    except Exception as email_err:
-        print(f"[EMAIL] Failed to send rejection email: {email_err}")
-
-    return {"message": "Booking rejected"}
-
-
-# =====================================
-# MONITOR EQUIPMENT PAGE
-# =====================================
-@app.get("/monitor-page", response_class=HTMLResponse)
+@equipment_router.get("/monitor-page", response_class=HTMLResponse)
 def monitor_equipment_page(request: Request, page: int = 1, db: Session = Depends(get_db)):
     per_page = 10
 
@@ -897,18 +614,276 @@ def monitor_equipment_page(request: Request, page: int = 1, db: Session = Depend
     })
 
 
-# =====================================
-# REDIRECT
-# =====================================
-@app.get("/dashboard", response_class=RedirectResponse)
-def dashboard_redirect():
-    return RedirectResponse(url="/", status_code=303)
+@equipment_router.post("/equipment-location-details")
+def eq_location_details(payload: dict = Body(...), db: Session = Depends(get_db)):
+    eq_ids = payload.get("equipment_ids", [])
+    data = []
+    for eq_id in eq_ids:
+        eq = db.query(Equipment).options(joinedload(Equipment.location)).filter(Equipment.id == eq_id).first()
+        if eq:
+            data.append({
+                "id": eq.id,
+                "name": eq.name,
+                "brand": eq.brand or "",
+                "is_portable": eq.is_portable,
+                "current_location": {
+                    "ward": eq.location.ward if eq.location else "",
+                    "floor": eq.location.floor if eq.location else "",
+                    "room_no": eq.location.room_no if eq.location else ""
+                }
+            })
+    return JSONResponse({"success": True, "data": data})
 
 
 # =====================================
-# MAINTENANCE STATUS API
+# BOOKINGS ROUTES
 # =====================================
-@app.get("/api/maintenance/status")
+@bookings_router.get("/equipment-booking-page", response_class=HTMLResponse)
+def equipment_booking_page(request: Request, db: Session = Depends(get_db)):
+    all_eq = db.query(Equipment).options(joinedload(Equipment.location)).all()
+    equipments = [
+        e for e in all_eq
+        if e.status != "Under Maintenance" and (e.current_usage_hours or 0) < (e.usage_hours or 1)
+    ]
+    return templates.TemplateResponse("booking-page.html", {
+        "request": request,
+        "username": request.session.get("username"),
+        "role": request.session.get("role"),
+        "equipments": equipments
+    })
+
+
+@bookings_router.post("/book-equipment")
+def book_equipment(
+    request: Request,
+    staff: str = Form(...),
+    purpose: str = Form(...),
+    priority: str = Form(...),
+    date_str: str = Form(..., alias="date"),
+    start_time: str = Form(...),
+    end_time: str = Form(...),
+    equipment_ids: str = Form(...),
+    equipment_locations: str = Form(None),
+    db: Session = Depends(get_db)
+):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return JSONResponse(status_code=401, content={"detail": "Authentication required", "success": False})
+
+    try:
+        now = datetime.now()
+        booking_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+        start_dt = datetime.combine(booking_date, datetime.strptime(start_time, "%H:%M").time())
+        end_dt = datetime.combine(booking_date, datetime.strptime(end_time, "%H:%M").time())
+
+        if start_dt < now:
+            return JSONResponse(status_code=400, content={"detail": "Booking date and time must be in the future", "success": False})
+
+        if end_dt <= start_dt:
+            return JSONResponse(status_code=400, content={"detail": "End time cannot be before start time", "success": False})
+
+        ids = [int(i.strip()) for i in equipment_ids.split(",")]
+
+        for eq_id in ids:
+            eq = db.query(Equipment).filter(Equipment.id == eq_id).first()
+            if not eq:
+                return JSONResponse(status_code=404, content={"detail": f"Equipment {eq_id} not found", "success": False})
+
+            if eq.status == "Under Maintenance" or (eq.current_usage_hours or 0) >= (eq.usage_hours or 1):
+                return JSONResponse(status_code=400, content={"detail": f"{eq.name} needs maintenance and cannot be booked", "success": False})
+
+            conflict = (
+                db.query(Booking)
+                .join(BookingEquipment)
+                .filter(
+                    BookingEquipment.equipment_id == eq_id,
+                    Booking.start_time < end_dt,
+                    Booking.end_time > start_dt
+                ).first()
+            )
+            if conflict:
+                return JSONResponse(status_code=400, content={"detail": f"Equipment {eq_id} already booked for this time", "success": False})
+
+        booking = Booking(
+            user_id=user_id,
+            doctor_name=staff,
+            purpose=purpose,
+            priority=priority,
+            booking_date=booking_date,
+            start_time=start_dt,
+            end_time=end_dt,
+            status="Requested",
+            created_at=datetime.now(),
+            notes=None
+        )
+        db.add(booking)
+        db.commit()
+        db.refresh(booking)
+
+        loc_data = {}
+        if equipment_locations:
+            try:
+                loc_data = json.loads(equipment_locations)
+            except Exception:
+                pass
+
+        for eq_id in ids:
+            db.add(BookingEquipment(booking_id=booking.id, equipment_id=eq_id))
+
+            eq = db.query(Equipment).filter(Equipment.id == eq_id).first()
+            if eq and eq.is_portable:
+                loc_info = loc_data.get(str(eq_id))
+                if loc_info:
+                    floor_val = loc_info.get("floor")
+                    db.add(BookingLocation(
+                        booking_id=booking.id,
+                        equipment_id=eq_id,
+                        ward=loc_info.get("ward"),
+                        floor=int(floor_val) if floor_val else None,
+                        room_no=loc_info.get("room_no")
+                    ))
+
+            if eq:
+                duration_hours = (end_dt - start_dt).total_seconds() / 3600.0
+                eq.current_usage_hours = (eq.current_usage_hours or 0.0) + duration_hours
+
+        db.commit()
+
+        try:
+            eq_names = ", ".join([
+                db.query(Equipment).filter(Equipment.id == i).first().name
+                for i in ids
+            ])
+            doctor_user = resolve_doctor_for_email(db, user_id, staff)
+
+            if doctor_user and doctor_user.email:
+                html = get_confirmation_template(
+                    doctor_name=f"{doctor_user.first_name} {doctor_user.last_name}",
+                    equipment_name=eq_names,
+                    date=date_str,
+                    start_time=start_time,
+                    end_time=end_time
+                )
+                send_email(doctor_user.email, "Booking Request Received – MedicareHub", html)
+            else:
+                print(f"[EMAIL] Could not resolve doctor user for name: {staff}")
+        except Exception as email_err:
+            print(f"[EMAIL] Failed to send confirmation: {email_err}")
+
+        return JSONResponse(status_code=200, content={
+            "message": "Booking created successfully",
+            "success": True,
+            "booking_id": booking.id
+        })
+
+    except ValueError as ve:
+        return JSONResponse(status_code=400, content={"detail": f"Invalid date/time format: {str(ve)}", "success": False})
+    except Exception as e:
+        db.rollback()
+        print(f"Booking error: {str(e)}")
+        return JSONResponse(status_code=500, content={"detail": f"Server error: {str(e)}", "success": False})
+
+
+@bookings_router.get("/equipment-availability/{equipment_id}")
+def equipment_availability(
+    equipment_id: int,
+    date: str,
+    start_time: str,
+    end_time: str,
+    db: Session = Depends(get_db)
+):
+    try:
+        start_dt = datetime.combine(
+            datetime.strptime(date, "%Y-%m-%d").date(),
+            datetime.strptime(start_time, "%H:%M").time()
+        )
+        end_dt = datetime.combine(
+            datetime.strptime(date, "%Y-%m-%d").date(),
+            datetime.strptime(end_time, "%H:%M").time()
+        )
+        conflict = (
+            db.query(Booking)
+            .join(BookingEquipment)
+            .filter(
+                BookingEquipment.equipment_id == equipment_id,
+                Booking.start_time < end_dt,
+                Booking.end_time > start_dt
+            ).first()
+        )
+        return {"available": conflict is None}
+    except Exception as e:
+        print(f"Availability check error: {str(e)}")
+        return {"available": False, "error": str(e)}
+
+
+@bookings_router.get("/monitor-bookings-page", response_class=HTMLResponse)
+def monitor_bookings_page(request: Request, db: Session = Depends(get_db)):
+    bookings = (
+        db.query(Booking)
+        .options(joinedload(Booking.equipments))
+        .order_by(Booking.start_time.desc())
+        .all()
+    )
+    return templates.TemplateResponse("monitor-bookings.html", {
+        "request": request,
+        "bookings": bookings
+    })
+
+
+@bookings_router.get("/api/bookings-by-date")
+def get_bookings_by_date(date: str, db: Session = Depends(get_db)):
+    selected_date = datetime.strptime(date, "%Y-%m-%d").date()
+    bookings = (
+        db.query(Booking)
+        .options(
+            joinedload(Booking.equipments)
+            .joinedload(BookingEquipment.equipment)
+            .joinedload(Equipment.location)
+        )
+        .filter(Booking.booking_date == selected_date)
+        .all()
+    )
+
+    result = []
+    for booking in bookings:
+        for eq in booking.equipments:
+            equipment = eq.equipment
+            brand_str = f" ({equipment.brand})" if equipment.brand else ""
+            result.append({
+                "id": booking.id,
+                "equipment": f"{equipment.name}{brand_str}",
+                "ward": equipment.location.ward if equipment.location else "",
+                "location": f"Floor {equipment.location.floor}, Room {equipment.location.room_no}" if equipment.location else "",
+                "doctor": booking.doctor_name,
+                "date": booking.booking_date.strftime("%Y-%m-%d"),
+                "startTime": booking.start_time.strftime("%H:%M"),
+                "endTime": booking.end_time.strftime("%H:%M"),
+                "purpose": booking.purpose,
+                "status": booking.status
+            })
+    return result
+
+
+# =====================================
+# MAINTENANCE ROUTES
+# =====================================
+@maintenance_router.get("/maintenance-page", response_class=HTMLResponse)
+def maintenance_page(request: Request, db: Session = Depends(get_db)):
+    maintenance_equipment = (
+        db.query(Equipment)
+        .filter(Equipment.status == "Under Maintenance")
+        .options(joinedload(Equipment.location))
+        .all()
+    )
+    return templates.TemplateResponse("maintenance.html", {
+        "request": request,
+        "username": request.session.get("username"),
+        "role": request.session.get("role"),
+        "equipments": maintenance_equipment
+    })
+
+
+@maintenance_router.get("/api/maintenance/status")
 def api_maintenance_status(db: Session = Depends(get_db)):
     all_eq = db.query(Equipment).options(
         joinedload(Equipment.location),
@@ -950,7 +925,7 @@ def api_maintenance_status(db: Session = Depends(get_db)):
     })
 
 
-@app.post("/api/equipment/{equipment_id}/schedule-maintenance")
+@maintenance_router.post("/api/equipment/{equipment_id}/schedule-maintenance")
 def schedule_maintenance(equipment_id: int, maintenance_date: str = Form(None), db: Session = Depends(get_db)):
     eq = db.query(Equipment).filter(Equipment.id == equipment_id).first()
     if eq:
@@ -959,7 +934,7 @@ def schedule_maintenance(equipment_id: int, maintenance_date: str = Form(None), 
     return JSONResponse({"success": True})
 
 
-@app.post("/api/equipment/{equipment_id}/complete-maintenance")
+@maintenance_router.post("/api/equipment/{equipment_id}/complete-maintenance")
 def complete_maintenance(equipment_id: int, db: Session = Depends(get_db)):
     eq = db.query(Equipment).filter(Equipment.id == equipment_id).first()
     if eq:
@@ -969,31 +944,10 @@ def complete_maintenance(equipment_id: int, db: Session = Depends(get_db)):
     return JSONResponse({"success": True})
 
 
-@app.post("/equipment-location-details")
-def eq_location_details(payload: dict = Body(...), db: Session = Depends(get_db)):
-    eq_ids = payload.get("equipment_ids", [])
-    data = []
-    for eq_id in eq_ids:
-        eq = db.query(Equipment).options(joinedload(Equipment.location)).filter(Equipment.id == eq_id).first()
-        if eq:
-            data.append({
-                "id": eq.id,
-                "name": eq.name,
-                "brand": eq.brand or "",
-                "is_portable": eq.is_portable,
-                "current_location": {
-                    "ward": eq.location.ward if eq.location else "",
-                    "floor": eq.location.floor if eq.location else "",
-                    "room_no": eq.location.room_no if eq.location else ""
-                }
-            })
-    return JSONResponse({"success": True, "data": data})
-
-
 # =====================================
-# DOCTOR DASHBOARD
+# DOCTOR ROUTES
 # =====================================
-@app.get("/doctor-dashboard", response_class=HTMLResponse)
+@doctor_router.get("/doctor-dashboard", response_class=HTMLResponse)
 def doctor_dashboard(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     role = request.session.get("role")
@@ -1032,10 +986,7 @@ def doctor_dashboard(request: Request, db: Session = Depends(get_db)):
     })
 
 
-# =====================================
-# REQUEST BOOKING PAGE (DOCTOR)
-# =====================================
-@app.get("/request-booking", response_class=HTMLResponse)
+@doctor_router.get("/request-booking", response_class=HTMLResponse)
 def request_booking_page(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     role = request.session.get("role")
@@ -1066,10 +1017,7 @@ def request_booking_page(request: Request, db: Session = Depends(get_db)):
     })
 
 
-# =====================================
-# MY BOOKINGS PAGE (DOCTOR)
-# =====================================
-@app.get("/my-bookings", response_class=HTMLResponse)
+@doctor_router.get("/my-bookings", response_class=HTMLResponse)
 def my_bookings_page(request: Request, db: Session = Depends(get_db)):
     user_id = request.session.get("user_id")
     role = request.session.get("role")
@@ -1105,9 +1053,25 @@ def my_bookings_page(request: Request, db: Session = Depends(get_db)):
     })
 
 
+# =====================================
+# REGISTER ALL ROUTERS
+# =====================================
+app.include_router(auth_router)
+app.include_router(admin_router)
+app.include_router(equipment_router)
+app.include_router(bookings_router)
+app.include_router(maintenance_router)
+app.include_router(doctor_router)
+
+
+# =====================================
+# REDIRECT
+# =====================================
+@app.get("/dashboard", response_class=RedirectResponse)
+def dashboard_redirect():
+    return RedirectResponse(url="/", status_code=303)
+
 
 if __name__ == "__main__":
     webbrowser.open("http://127.0.0.1:8000")
     uvicorn.run(app, host="127.0.0.1", port=8000)
-
-
